@@ -1,363 +1,209 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Driver Dashboard - City Taxi</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Driver Dashboard - City Taxi</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 10px;
+    }
 
-<style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif;}
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 54px;
+      height: 28px;
+    }
 
-body{
-min-height:100vh;
-background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),url('drivers.webp') no-repeat center/cover;
-padding:20px;
-color:#333;
-}
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
 
-header{
-background:rgba(0,0,0,.7);
-padding:20px;
-border-radius:10px;
-color:#fff;
-text-align:center;
-margin-bottom:25px;
-}
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #475569;
+      transition: 0.3s;
+      border-radius: 28px;
+    }
 
-nav{
-margin-top:15px;
-}
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
 
-nav a{
-color:#fff;
-text-decoration:none;
-padding:8px 15px;
-background:#4CAF50;
-border-radius:5px;
-margin:5px;
-display:inline-block;
-}
+    input:checked + .slider {
+      background-color: #22c55e;
+    }
 
-.container{
-background:#fff;
-padding:20px;
-border-radius:15px;
-margin-bottom:20px;
-overflow-x:auto;
-}
+    input:checked + .slider:before {
+      transform: translateX(26px);
+    }
 
-h2{
-text-align:center;
-color:#4CAF50;
-margin-bottom:15px;
-}
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
 
-.dashboard-card{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-gap:15px;
-margin-bottom:20px;
-}
+    .stat-card p {
+      font-size: 26px;
+      font-weight: bold;
+      color: #38bdf8;
+      margin-top: 6px;
+    }
 
-.card{
-background:#f4f4f4;
-padding:15px;
-border-radius:10px;
-text-align:center;
-box-shadow:0 3px 8px rgba(0,0,0,.15);
-}
+    .status-Pending { background: #facc15; }
+    .status-Accepted { background: #38bdf8; color: #020617; }
+    .status-Ongoing { background: #a855f7; color: #fff; }
+    .status-Completed { background: #22c55e; color: #020617; }
+    .status-Cancelled { background: #ef4444; color: #fff; }
 
-.card h3{
-color:#333;
-margin-bottom:8px;
-}
+    .empty-row td {
+      text-align: center;
+      color: #94a3b8;
+      padding: 18px;
+    }
 
-.card p{
-font-size:18px;
-font-weight:bold;
-color:#4CAF50;
-}
-
-table{
-width:100%;
-border-collapse:collapse;
-}
-
-th,td{
-border:1px solid #ddd;
-padding:10px;
-text-align:center;
-font-size:14px;
-}
-
-th{
-background:#4CAF50;
-color:white;
-}
-
-button{
-padding:7px 12px;
-border:none;
-border-radius:5px;
-cursor:pointer;
-color:white;
-font-weight:bold;
-margin:3px;
-}
-
-.accept-btn{background:#2196F3;}
-.start-btn{background:#ff9800;}
-.complete-btn{background:#4CAF50;}
-.logout-btn{background:#e53935;}
-
-#message{
-text-align:center;
-font-weight:bold;
-margin:15px;
-}
-</style>
+    section h2 {
+      margin-bottom: 4px;
+    }
+  </style>
 </head>
 
 <body>
 
-<header>
-<h1>City Taxi - Driver Dashboard</h1>
-
-<nav>
-<a href="index.html">Home</a>
-<a href="#" onclick="logout()">Logout</a>
-</nav>
-</header>
-
-<div class="container">
-<h2>Driver Profile</h2>
-
-<div class="dashboard-card">
-<div class="card">
-<h3>Driver ID</h3>
-<p id="driverId">-</p>
-</div>
-
-<div class="card">
-<h3>Availability</h3>
-<p id="availability">-</p>
-</div>
-
-<div class="card">
-<h3>Rating</h3>
-<p id="rating">-</p>
-</div>
-
-<div class="card">
-<h3>Experience</h3>
-<p id="experience">-</p>
-</div>
-
-<div class="card">
-<h3>License</h3>
-<p id="licenseNumber">-</p>
-</div>
-</div>
+<div class="navbar">
+  <h2>🚖 City Taxi - Driver</h2>
+  <div>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
 </div>
 
 <div class="container">
-<h2>Pending Ride Requests</h2>
 
-<p id="message"></p>
+  <!-- Registration form: shown only if driver profile does not exist yet -->
+  <div class="card" id="registerCard" style="display:none;">
+    <h1>Complete Your Driver Profile</h1>
+    <p>Aapko pehli baar profile set karna hoga rides lene se pehle.</p>
+    <br>
+    <form id="driverRegisterForm">
+      <label>License Number</label>
+      <input type="text" id="licenseNumber" placeholder="Enter license number" required>
 
-<table>
-<thead>
-<tr>
-<th>Booking ID</th>
-<th>Pickup</th>
-<th>Drop</th>
-<th>Cab Type</th>
-<th>Distance</th>
-<th>Fare</th>
-<th>Status</th>
-<th>Actions</th>
-</tr>
-</thead>
+      <label>Experience (years)</label>
+      <input type="number" id="experience" min="0" placeholder="Enter years of experience" required>
 
-<tbody id="requestsTable"></tbody>
-</table>
+      <button type="submit" class="btn">Register as Driver</button>
+    </form>
+    <p id="registerMessage"></p>
+  </div>
+
+  <!-- Main dashboard: shown once driver profile exists -->
+  <div id="dashboardArea" style="display:none;">
+
+    <div class="card">
+      <h1 id="welcomeText">Welcome Driver</h1>
+      <p>License: <span id="licenseNumberText">-</span> | Experience: <span id="experienceText">-</span> yrs | Rating: <span id="ratingText">-</span></p>
+
+      <div class="toggle-row">
+        <label class="switch">
+          <input type="checkbox" id="availabilityToggle">
+          <span class="slider"></span>
+        </label>
+        <span id="availabilityText">Checking status...</span>
+      </div>
+      <p id="availabilityMessage"></p>
+    </div>
+
+    <br>
+
+    <div class="stats-grid">
+      <div class="card stat-card">
+        <h3>Total Assigned Rides</h3>
+        <p id="totalRides">0</p>
+      </div>
+      <div class="card stat-card">
+        <h3>Ongoing / Accepted</h3>
+        <p id="ongoingRides">0</p>
+      </div>
+      <div class="card stat-card">
+        <h3>Completed Rides</h3>
+        <p id="completedRides">0</p>
+      </div>
+    </div>
+
+    <br>
+
+    <section class="card">
+      <h2>New Ride Requests</h2>
+      <p>Available bookings jinhe koi driver assign nahi hua.</p>
+      <br>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Pickup</th>
+            <th>Drop</th>
+            <th>Cab Type</th>
+            <th>Distance (km)</th>
+            <th>Fare</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="requestsTableBody">
+          <tr class="empty-row"><td colspan="7">Loading...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <br>
+
+    <section class="card">
+      <h2>My Rides</h2>
+      <p>Rides jo aapne accept ki hain.</p>
+      <br>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Pickup</th>
+            <th>Drop</th>
+            <th>Distance (km)</th>
+            <th>Fare</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="myRidesTableBody">
+          <tr class="empty-row"><td colspan="7">Loading...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+  </div>
+
+  <p id="pageMessage"></p>
 </div>
-<button onclick="updateLocation()" class="btn">
-    📍 Update My Location
-</button>
-
-<p id="locationMessage"></p>
 
 <script src="js/api.js"></script>
-
-<script>
-if (!getToken()) {
-  alert("Please login first.");
-  window.location.href = "login.html";
-}
-
-const user = getUser();
-
-if (!user || user.role !== "driver") {
-  alert("Only driver can access this page.");
-  window.location.href = "login.html";
-}
-
-const message = document.getElementById("message");
-const requestsTable = document.getElementById("requestsTable");
-
-async function loadDriverDashboard() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/drivers/dashboard`, {
-      headers: getAuthHeaders()
-    });
-
-    const data = await response.json();
-
-    if (!data.success) {
-      message.style.color = "red";
-      message.innerText = data.message || "Unable to load driver profile";
-      return;
-    }
-
-    document.getElementById("driverId").innerText = data.dashboard.driverId;
-    document.getElementById("availability").innerText = data.dashboard.availability ? "Online" : "Offline";
-    document.getElementById("rating").innerText = data.dashboard.rating;
-    document.getElementById("experience").innerText = data.dashboard.experience + " years";
-    document.getElementById("licenseNumber").innerText = data.dashboard.licenseNumber;
-
-  } catch (error) {
-    console.error(error);
-    message.style.color = "red";
-    message.innerText = "Server connection failed.";
-  }
-}
-
-async function loadRideRequests() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/bookings/requests`, {
-      headers: getAuthHeaders()
-    });
-
-    const data = await response.json();
-
-    requestsTable.innerHTML = "";
-
-    if (!data.success || data.rideRequests.length === 0) {
-      requestsTable.innerHTML = `
-        <tr>
-          <td colspan="8">No pending ride requests.</td>
-        </tr>
-      `;
-      return;
-    }
-
-    data.rideRequests.forEach((b) => {
-      requestsTable.innerHTML += `
-        <tr>
-          <td>${b.id}</td>
-          <td>${b.pickup_location}</td>
-          <td>${b.drop_location}</td>
-          <td>${b.cab_type}</td>
-          <td>${b.distance_km || "-"}</td>
-          <td>₹${b.estimated_fare || 0}</td>
-          <td>${b.booking_status}</td>
-          <td>
-            <button class="accept-btn" onclick="acceptRide(${b.id})">Accept</button>
-          </td>
-        </tr>
-      `;
-    });
-
-  } catch (error) {
-    console.error(error);
-    requestsTable.innerHTML = `
-      <tr>
-        <td colspan="8">Unable to load ride requests.</td>
-      </tr>
-    `;
-  }
-}
-
-async function acceptRide(bookingId) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/bookings/${bookingId}/accept`, {
-      method: "PUT",
-      headers: getAuthHeaders()
-    });
-
-    const data = await response.json();
-
-    if (!data.success) {
-      alert(data.message || "Unable to accept ride");
-      return;
-    }
-
-    alert("Ride accepted successfully");
-    loadRideRequests();
-
-  } catch (error) {
-    console.error(error);
-    alert("Server error");
-  }
-}
-
-loadDriverDashboard();
-loadRideRequests();
-async function updateLocation() {
-
-    if (!navigator.geolocation) {
-        alert("Geolocation is not supported by your browser.");
-        return;
-    }
-
-    navigator.geolocation.getCurrentPosition(async (position) => {
-
-        const latitude = position.coords.latitude;
-        const longitude = position.coords.longitude;
-
-        try {
-
-            const response = await fetch(`${API_BASE_URL}/drivers/location`, {
-
-                method: "PUT",
-
-                headers: getAuthHeaders(),
-
-                body: JSON.stringify({
-                    latitude,
-                    longitude
-                })
-
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-
-                document.getElementById("locationMessage").innerHTML =
-                    "✅ Location Updated";
-
-            } else {
-
-                document.getElementById("locationMessage").innerHTML =
-                    data.message;
-
-            }
-
-        } catch (err) {
-
-            console.log(err);
-
-            document.getElementById("locationMessage").innerHTML =
-                "Unable to update location.";
-
-        }
-
-    });
-
-}
-</script>
+<script src="js/driver.js"></script>
 
 </body>
 </html>

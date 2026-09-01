@@ -2,32 +2,38 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard - City Taxi</title>
+  <link rel="stylesheet" href="css/style.css">
   <style>
     body {
-      margin: 0;
-      font-family: Arial, sans-serif;
       background: #0f172a;
-      color: white;
-      padding: 30px;
     }
 
-    header {
+    .tabs {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 30px;
+      gap: 10px;
+      margin: 20px 0;
+      flex-wrap: wrap;
     }
 
-    button {
+    .tab-btn {
       padding: 10px 18px;
+      background: #1e293b;
+      color: #94a3b8;
       border: none;
-      border-radius: 6px;
-      background: #ef4444;
-      color: white;
+      border-radius: 8px;
       cursor: pointer;
       font-weight: bold;
     }
+
+    .tab-btn.active {
+      background: #38bdf8;
+      color: #020617;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
     .grid {
       display: grid;
@@ -35,11 +41,10 @@
       gap: 20px;
     }
 
-    .card {
-      background: #1e293b;
-      padding: 25px;
-      border-radius: 14px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    .card p.stat {
+      font-size: 34px;
+      font-weight: bold;
+      color: #38bdf8;
     }
 
     .card h3 {
@@ -47,11 +52,19 @@
       margin-bottom: 10px;
     }
 
-    .card p {
-      font-size: 34px;
-      font-weight: bold;
-      color: #38bdf8;
+    .empty-row td {
+      text-align: center;
+      color: #94a3b8;
+      padding: 18px;
     }
+
+    .status-Pending { background: #facc15; }
+    .status-Accepted { background: #38bdf8; color: #020617; }
+    .status-Ongoing { background: #a855f7; color: #fff; }
+    .status-Completed { background: #22c55e; color: #020617; }
+    .status-Cancelled { background: #ef4444; color: #fff; }
+    .status-Success { background: #22c55e; color: #020617; }
+    .status-Failed { background: #ef4444; color: #fff; }
 
     #adminMessage {
       margin-top: 20px;
@@ -62,93 +75,154 @@
 
 <body>
 
-<header>
-  <h1>City Taxi Admin Dashboard</h1>
-  <button onclick="logout()">Logout</button>
-</header>
-
-<div class="grid">
-  <div class="card">
-    <h3>Total Users</h3>
-    <p id="totalUsers">0</p>
-  </div>
-
-  <div class="card">
-    <h3>Total Drivers</h3>
-    <p id="totalDrivers">0</p>
-  </div>
-
-  <div class="card">
-    <h3>Total Bookings</h3>
-    <p id="totalBookings">0</p>
-  </div>
-
-  <div class="card">
-    <h3>Completed Rides</h3>
-    <p id="completedRides">0</p>
-  </div>
-
-  <div class="card">
-    <h3>Pending Rides</h3>
-    <p id="pendingRides">0</p>
-  </div>
-
-  <div class="card">
-    <h3>Total Revenue</h3>
-    <p id="totalRevenue">₹0</p>
+<div class="navbar">
+  <h2>🚖 City Taxi Admin</h2>
+  <div>
+    <a href="#" onclick="logout()">Logout</a>
   </div>
 </div>
 
-<p id="adminMessage"></p>
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">Overview</button>
+    <button class="tab-btn" data-tab="users">Users</button>
+    <button class="tab-btn" data-tab="drivers">Drivers</button>
+    <button class="tab-btn" data-tab="bookings">Bookings</button>
+    <button class="tab-btn" data-tab="payments">Payments</button>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="grid">
+      <div class="card">
+        <h3>Total Users</h3>
+        <p class="stat" id="totalUsers">0</p>
+      </div>
+      <div class="card">
+        <h3>Total Drivers</h3>
+        <p class="stat" id="totalDrivers">0</p>
+      </div>
+      <div class="card">
+        <h3>Total Bookings</h3>
+        <p class="stat" id="totalBookings">0</p>
+      </div>
+      <div class="card">
+        <h3>Completed Rides</h3>
+        <p class="stat" id="completedRides">0</p>
+      </div>
+      <div class="card">
+        <h3>Pending Rides</h3>
+        <p class="stat" id="pendingRides">0</p>
+      </div>
+      <div class="card">
+        <h3>Total Revenue</h3>
+        <p class="stat" id="totalRevenue">₹0</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS TAB -->
+  <div class="tab-panel" id="tab-users">
+    <div class="card">
+      <h2>All Users</h2>
+      <br>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Joined</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr class="empty-row"><td colspan="7">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DRIVERS TAB -->
+  <div class="tab-panel" id="tab-drivers">
+    <div class="card">
+      <h2>All Drivers</h2>
+      <br>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>License No.</th>
+            <th>Experience</th>
+            <th>Rating</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="driversTableBody">
+          <tr class="empty-row"><td colspan="8">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BOOKINGS TAB -->
+  <div class="tab-panel" id="tab-bookings">
+    <div class="card">
+      <h2>All Bookings</h2>
+      <br>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Driver</th>
+            <th>Pickup</th>
+            <th>Drop</th>
+            <th>Fare</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="bookingsTableBody">
+          <tr class="empty-row"><td colspan="7">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PAYMENTS TAB -->
+  <div class="tab-panel" id="tab-payments">
+    <div class="card">
+      <h2>All Payments</h2>
+      <br>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Transaction ID</th>
+          </tr>
+        </thead>
+        <tbody id="paymentsTableBody">
+          <tr class="empty-row"><td colspan="6">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p id="adminMessage"></p>
+</div>
 
 <script src="js/api.js"></script>
-<script>
-  if (!getToken()) {
-    alert("Please login first.");
-    window.location.href = "login.html";
-  }
-
-  const user = getUser();
-
-  if (!user || user.role !== "admin") {
-    alert("Only admin can access this page.");
-    window.location.href = "login.html";
-  }
-
-  async function loadAdminDashboard() {
-    try {
-      const response = await fetch(`${API_BASE_URL}/admin/dashboard`, {
-        headers: getAuthHeaders()
-      });
-
-      const data = await response.json();
-
-      if (!data.success) {
-        document.getElementById("adminMessage").style.color = "red";
-        document.getElementById("adminMessage").innerText =
-          data.message || "Unable to load dashboard.";
-        return;
-      }
-
-      const d = data.dashboard;
-
-      document.getElementById("totalUsers").innerText = d.totalUsers;
-      document.getElementById("totalDrivers").innerText = d.totalDrivers;
-      document.getElementById("totalBookings").innerText = d.totalBookings;
-      document.getElementById("completedRides").innerText = d.completedRides;
-      document.getElementById("pendingRides").innerText = d.pendingRides;
-      document.getElementById("totalRevenue").innerText = "₹" + d.totalRevenue;
-
-    } catch (error) {
-      console.error(error);
-      document.getElementById("adminMessage").style.color = "red";
-      document.getElementById("adminMessage").innerText =
-        "Unable to connect to server.";
-    }
-  }
-
-  loadAdminDashboard();
-</script>
+<script src="js/admin.js"></script>
 
 </body>
 </html>

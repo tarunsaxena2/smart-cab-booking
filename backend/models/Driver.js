@@ -54,8 +54,42 @@ const updateAvailability = async (
   return result.rows[0];
 };
 
+// Get All Drivers with user info (Admin)
+const getAllDrivers = async () => {
+  const result = await db.query(
+    `
+    SELECT
+      d.id,
+      d.license_number,
+      d.experience,
+      d.availability,
+      d.rating,
+      u.name,
+      u.email,
+      u.phone
+    FROM drivers d
+    JOIN users u ON u.id = d.user_id
+    ORDER BY d.id DESC
+    `
+  );
+
+  return result.rows;
+};
+
+// Delete Driver By Id (Admin)
+const deleteDriverById = async (driverId) => {
+  const result = await db.query(
+    "DELETE FROM drivers WHERE id = $1 RETURNING id",
+    [driverId]
+  );
+
+  return result.rows[0];
+};
+
 module.exports = {
   createDriver,
   findDriverByUserId,
   updateAvailability,
+  getAllDrivers,
+  deleteDriverById,
 };

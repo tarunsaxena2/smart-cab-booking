@@ -9,6 +9,7 @@ const {
   getMyBookings,
   changeBookingStatus,
   getRideRequests,
+  getMyRides,
   acceptRide,
   finishRide,
 } = require("../controllers/bookingController");
@@ -52,6 +53,14 @@ router.get(
   authMiddleware,
   roleMiddleware("driver"),
   getRideRequests
+);
+
+// Driver - My Assigned Rides
+router.get(
+  "/driver/my",
+  authMiddleware,
+  roleMiddleware("driver"),
+  getMyRides
 );
 
 // Driver - Accept Ride

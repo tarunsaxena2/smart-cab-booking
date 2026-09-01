@@ -46,7 +46,27 @@ const getPaymentsByBooking = async (bookingId) => {
   return result.rows;
 };
 
+// Get All Payments with booking & customer info (Admin)
+const getAllPayments = async () => {
+  const result = await db.query(
+    `
+    SELECT
+      p.*,
+      b.pickup_location,
+      b.drop_location,
+      u.name AS customer_name
+    FROM payments p
+    LEFT JOIN bookings b ON b.id = p.booking_id
+    LEFT JOIN users u ON u.id = b.user_id
+    ORDER BY p.created_at DESC
+    `
+  );
+
+  return result.rows;
+};
+
 module.exports = {
   createPayment,
   getPaymentsByBooking,
+  getAllPayments,
 };
