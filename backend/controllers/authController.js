@@ -31,17 +31,13 @@ const registerUser = async (req, res) => {
     // Hash Password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create User
+    // Create User - Defaulting to "customer" role to align with PostgreSQL enum types
     const user = await createUser(
       name,
       email,
       phone,
       hashedPassword,
-<<<<<<< HEAD
-      role || "customer" // 1. FIXED: Changed from "user" to "customer"
-=======
-      role || "user"
->>>>>>> origin/main
+      role || "customer"
     );
 
     res.status(201).json({
@@ -149,6 +145,7 @@ const getProfile = async (req, res) => {
     });
   }
 };
+
 module.exports = {
   registerUser,
   loginUser,
