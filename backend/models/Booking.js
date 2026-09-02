@@ -51,6 +51,7 @@ const getBookingsByUser = async (userId) => {
 
   return result.rows;
 };
+
 // Update Booking Status
 const updateBookingStatus = async (bookingId, status) => {
   const query = `
@@ -77,6 +78,21 @@ const getPendingBookings = async () => {
   return result.rows;
 };
 
+// Get Bookings assigned to a Driver (Accepted / Ongoing / Completed)
+const getBookingsByDriver = async (driverId) => {
+  const result = await db.query(
+    `
+    SELECT *
+    FROM bookings
+    WHERE driver_id = $1
+    ORDER BY booking_time DESC
+    `,
+    [driverId]
+  );
+
+  return result.rows;
+};
+
 const assignDriverToBooking = async (bookingId, driverId) => {
   const query = `
     UPDATE bookings
@@ -90,6 +106,7 @@ const assignDriverToBooking = async (bookingId, driverId) => {
   const result = await db.query(query, [driverId, bookingId]);
   return result.rows[0];
 };
+
 const completeRide = async (bookingId) => {
   const query = `
     UPDATE bookings
@@ -103,11 +120,33 @@ const completeRide = async (bookingId) => {
   const result = await db.query(query, [bookingId]);
   return result.rows[0];
 };
+
+// Get All Bookings with customer & driver names (Admin)
+const getAllBookings = async () => {
+  const result = await db.query(
+    `
+    SELECT
+      b.*,
+      u.name AS customer_name,
+      du.name AS driver_name
+    FROM bookings b
+    LEFT JOIN users u ON u.id = b.user_id
+    LEFT JOIN drivers d ON d.id = b.driver_id
+    LEFT JOIN users du ON du.id = d.user_id
+    ORDER BY b.booking_time DESC
+    `
+  );
+
+  return result.rows;
+};
+
 module.exports = {
   createBooking,
   getBookingsByUser,
   updateBookingStatus,
   getPendingBookings,
+  getBookingsByDriver,
+  getAllBookings,
   assignDriverToBooking,
   completeRide,
 };

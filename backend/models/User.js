@@ -24,7 +24,32 @@ const findUserByEmail = async (email) => {
   return result.rows[0];
 };
 
+// Get All Users (Admin)
+const getAllUsers = async () => {
+  const result = await db.query(
+    `
+    SELECT id, name, email, phone, role, created_at
+    FROM users
+    ORDER BY created_at DESC
+    `
+  );
+
+  return result.rows;
+};
+
+// Delete User By Id (Admin)
+const deleteUserById = async (userId) => {
+  const result = await db.query(
+    "DELETE FROM users WHERE id = $1 RETURNING id",
+    [userId]
+  );
+
+  return result.rows[0];
+};
+
 module.exports = {
   createUser,
   findUserByEmail,
+  getAllUsers,
+  deleteUserById,
 };

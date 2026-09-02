@@ -4,6 +4,7 @@ const {
   getBookingsByUser,
   updateBookingStatus,
   getPendingBookings,
+  getBookingsByDriver,
   assignDriverToBooking,
   completeRide,
 } = require("../models/Booking");
@@ -127,6 +128,33 @@ const getRideRequests = async (req, res) => {
   }
 };
 
+// Driver - Get My Assigned Rides
+const getMyRides = async (req, res) => {
+  try {
+    const driver = await findDriverByUserId(req.user.id);
+
+    if (!driver) {
+      return res.status(404).json({
+        success: false,
+        message: "Driver profile not found",
+      });
+    }
+
+    const rides = await getBookingsByDriver(driver.id);
+
+    res.status(200).json({
+      success: true,
+      rides,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Server Error",
+    });
+  }
+};
+
 const acceptRide = async (req, res) => {
   try {
     const { bookingId } = req.params;
@@ -196,11 +224,13 @@ const finishRide = async (req, res) => {
     });
   }
 };
+
 module.exports = {
   createNewBooking,
   getMyBookings,
   changeBookingStatus,
   getRideRequests,
+  getMyRides,
   acceptRide,
   finishRide,
 };
