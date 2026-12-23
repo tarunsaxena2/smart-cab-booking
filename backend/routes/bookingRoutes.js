@@ -1,82 +1,33 @@
 const express = require("express");
-const { body } = require("express-validator");
-
-const authMiddleware = require("../middleware/authMiddleware");
-const roleMiddleware = require("../middleware/roleMiddleware");
-
-const {
-  createNewBooking,
-  getMyBookings,
-  changeBookingStatus,
-  getRideRequests,
-  getMyRides,
-  acceptRide,
-  finishRide,
-} = require("../controllers/bookingController");
+const { body, param, query } = require("express-validator");
+const auth = require("../middleware/authMiddleware");
+const role = require("../middleware/roleMiddleware");
+const validate = require("../middleware/validate");
+const c = require("../controllers/bookingController");
 
 const router = express.Router();
+const STATUS = ["Pending", "Accepted", "Ongoing", "Completed", "Cancelled"];
+const id = [param("bookingId").isInt({ min: 1 }).withMessage("Invalid booking id"), validate];
+const points = [
+  body(["pickup.lat", "drop.lat"]).isFloat({ min: -90, max: 90 }).withMessage("Pickup aur drop map se chuno"),
+  body(["pickup.lng", "drop.lng"]).isFloat({ min: -180, max: 180 }).withMessage("Pickup aur drop map se chuno"),
+];
+const customer = [auth, role("customer")];
+const driver = [auth, role("driver")];
 
-// Create Booking
-router.post(
-  "/",
-  authMiddleware,
-  roleMiddleware("user"),
-  [
-    body("pickupLocation").notEmpty().withMessage("Pickup location is required"),
-    body("dropLocation").notEmpty().withMessage("Drop location is required"),
-    body("cabType").notEmpty().withMessage("Cab type is required"),
-    body("distanceKm").isNumeric().withMessage("Distance must be a number"),
-    body("estimatedFare").isNumeric().withMessage("Fare must be a number"),
-  ],
-  createNewBooking
-);
-
-// Get My Bookings
-router.get(
-  "/my",
-  authMiddleware,
-  roleMiddleware("user"),
-  getMyBookings
-);
-
-// Update Booking Status
-router.put(
-  "/:bookingId/status",
-  authMiddleware,
-  roleMiddleware("driver", "admin"),
-  changeBookingStatus
-);
-
-// Driver - Ride Requests
-router.get(
-  "/requests",
-  authMiddleware,
-  roleMiddleware("driver"),
-  getRideRequests
-);
-
-// Driver - My Assigned Rides
-router.get(
-  "/driver/my",
-  authMiddleware,
-  roleMiddleware("driver"),
-  getMyRides
-);
-
-// Driver - Accept Ride
-router.put(
-  "/:bookingId/accept",
-  authMiddleware,
-  roleMiddleware("driver"),
-  acceptRide
-);
-
-// Driver - Complete Ride
-router.put(
-  "/:bookingId/complete",
-  authMiddleware,
-  roleMiddleware("driver"),
-  finishRide
-);
+router.post("/estimate", customer, points, validate, c.estimate);
+router.post("/", customer, points,
+  body(["pickupLocation", "dropLocation"]).trim().notEmpty().withMessage("Address required"),
+  body("cabType").isIn(["Mini", "Sedan", "SUV"]).withMessage("Cab type chuno"), validate, c.createNewBooking);
+router.get("/my", customer, query("page").optional().isInt({ min: 1 }), query("limit").optional().isInt({ min: 1, max: 50 }),
+  query("status").optional({ values: "falsy" }).isIn(STATUS), validate, c.getMyBookings);
+router.get("/stats", customer, c.getStats);
+router.get("/requests", driver, c.getRideRequests);
+router.get("/driver/my", driver, c.getMyRides);
+router.get("/:bookingId", auth, id, c.getRide);
+router.put("/:bookingId/cancel", customer, id, c.cancelRide);
+router.put("/:bookingId/accept", driver, id, c.acceptRide);
+router.put("/:bookingId/start", driver, id, c.startRide);
+router.put("/:bookingId/complete", driver, id, c.finishRide);
 
 module.exports = router;

@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme { --color-taxi: #ffc933; --color-violet: #241247; --color-teal: #0f766e; }
+@layer components {
+  .input { @apply w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white; }
+  .btn { @apply rounded-full bg-taxi px-5 py-2.5 font-bold text-violet disabled:opacity-60; }
+  .card { @apply rounded-2xl bg-white p-6 shadow-lg dark:bg-slate-800; }
+}

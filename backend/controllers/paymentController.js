@@ -1,3 +1,4 @@
+const db = require("../config/db");
 const { validationResult } = require("express-validator");
 const {
   createPayment,
@@ -16,24 +17,34 @@ const makePayment = async (req, res) => {
       });
     }
 
-    const {
-      bookingId,
-      amount,
-      paymentMethod,
-      transactionId,
-    } = req.body;
+    const { bookingId, paymentMethod, transactionId } = req.body;
 
+    // Booking isi customer ki honi chahiye; amount database se aata hai
+    const found = await db.query(
+      "SELECT estimated_fare FROM bookings WHERE id=$1 AND user_id=$2 AND booking_status <> 'Cancelled'",
+      [bookingId, req.user.id]
+    );
+    if (!found.rows[0]) {
+      return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+    const existing = await getPaymentsByBooking(bookingId);
+    if (existing.length) {
+      return res.status(400).json({ success: false, message: "Is booking ka payment pehle hi ho chuka hai" });
+    }
+
+    const isCash = paymentMethod === "cash";
     const payment = await createPayment(
       bookingId,
-      amount,
+      found.rows[0].estimated_fare,
       paymentMethod,
-      "Success",
+      isCash ? "Pending" : "Success",
       transactionId
     );
 
     res.status(201).json({
       success: true,
-      message: "Payment completed successfully",
+      message: isCash ? "Cash payment chuna gaya" : "Payment successful (demo)",
       payment,
     });
 
@@ -51,6 +62,11 @@ const makePayment = async (req, res) => {
 const getPaymentHistory = async (req, res) => {
   try {
     const { bookingId } = req.params;
+
+    const own = await db.query("SELECT user_id FROM bookings WHERE id=$1", [bookingId]);
+    if (req.user.role !== "admin" && own.rows[0]?.user_id !== req.user.id) {
+      return res.status(404).json({ success: false, message: "Booking not found" });
+    }
 
     const payments = await getPaymentsByBooking(bookingId);
 

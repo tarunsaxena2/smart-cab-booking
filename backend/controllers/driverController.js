@@ -1,4 +1,4 @@
-const { createDriver, findDriverByUserId, updateAvailability } = require("../models/Driver");
+const { createDriver, updateDriver, findDriverByUserId, updateAvailability } = require("../models/Driver");
 
 const registerDriver = async (req, res) => {
   try {
@@ -25,6 +25,32 @@ const registerDriver = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Server Error",
+    });
+  }
+};
+
+const editDriverProfile = async (req, res) => {
+  try {
+    const licenseNumber = String(req.body.licenseNumber || "").trim();
+    const experience = Number(req.body.experience);
+
+    if (!licenseNumber || !Number.isInteger(experience) || experience < 0) {
+      return res.status(400).json({ success: false, message: "Sahi license aur experience bharo" });
+    }
+
+    const driver = await findDriverByUserId(req.user.id);
+    if (!driver) {
+      return res.status(404).json({ success: false, message: "Driver profile not found" });
+    }
+
+    const updated = await updateDriver(driver.id, licenseNumber, experience);
+    res.status(200).json({ success: true, message: "Profile updated", driver: updated });
+  } catch (error) {
+    console.error(error);
+    const duplicate = error.code === "23505";
+    res.status(duplicate ? 400 : 500).json({
+      success: false,
+      message: duplicate ? "Ye license number pehle se registered hai" : "Server Error",
     });
   }
 };
@@ -113,6 +139,7 @@ const getDriverDashboard = async (req, res) => {
 
 module.exports = {
   registerDriver,
+  editDriverProfile,
   getDriverProfile,
   changeAvailability,
   getDriverDashboard,

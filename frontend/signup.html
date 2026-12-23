@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="css/style.css" />
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign Up - City Taxi</title>
 
   <style>
@@ -17,13 +17,16 @@
       justify-content: center;
       align-items: center;
       position: relative;
-      border: 10px solid #ffcc00;
+      border: 10px solid #ffcc00; 
     }
 
     body::before {
       content: "";
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       background: rgba(0,0,0,0.4);
       z-index: 0;
     }
@@ -47,7 +50,7 @@
       background: #ffffff;
       border-radius: 16px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-      border: 3px solid #ffcc00;
+      border: 3px solid #ffcc00; 
       text-align: center;
       color: #333;
       margin-top: 85px;
@@ -79,6 +82,11 @@
       font-weight: bold;
       font-size: 14px;
       border-radius: 8px;
+      transition: 0.3s;
+    }
+
+    .tab-btn:hover {
+      color: #222;
     }
 
     .tab-btn.active {
@@ -105,6 +113,7 @@
       font-size: 15px;
       background: #fafafa;
       color: #333;
+      transition: 0.2s;
     }
 
     input:focus {
@@ -112,7 +121,7 @@
       background: #fff;
     }
 
-    .submit-btn {
+    button.submit-btn {
       width: 100%;
       padding: 13px;
       background: linear-gradient(135deg, #ffcc00, #ffa600);
@@ -123,6 +132,12 @@
       border-radius: 10px;
       margin-top: 25px;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 166, 0, 0.2);
+      transition: 0.2s;
+    }
+
+    button.submit-btn:hover {
+      opacity: 0.95;
     }
 
     .button-home-bottom {
@@ -136,8 +151,15 @@
       border-radius: 10px;
       font-weight: bold;
       font-size: 15px;
+      transition: 0.2s;
       margin-top: 20px;
       text-align: center;
+    }
+
+    .button-home-bottom:hover {
+      background: #f5f5f5;
+      color: #333;
+      border-color: #999;
     }
 
     #signupMessage {
@@ -155,63 +177,65 @@
       font-weight: bold;
       text-decoration: none;
     }
+
+    a:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 
 <body>
-  <header>
-    <h1>City Taxi</h1>
-  </header>
 
-  <section class="form-section">
-    <h2>Sign Up</h2>
+<header>
+  <h1>City Taxi</h1>
+</header>
 
-    <div class="role-tabs">
-      <button type="button" class="tab-btn active" onclick="setRole('user', this)">Customer</button>
-      <button type="button" class="tab-btn" onclick="setRole('driver', this)">Driver</button>
-      <button type="button" class="tab-btn" onclick="setRole('admin', this)">Admin</button>
-    </div>
+<section class="form-section">
+  <h2>Sign Up</h2>
 
-    <form id="signupForm">
-      <input type="hidden" id="signupRole" value="user" />
+  <div class="role-tabs">
+    <button type="button" class="tab-btn active" onclick="setRole('customer', this)">Customer</button>
+    <button type="button" class="tab-btn" onclick="setRole('driver', this)">Driver</button>
+    <button type="button" class="tab-btn" onclick="setRole('admin', this)">Admin</button>
+  </div>
 
-      <label>Full Name:</label>
-      <input type="text" id="name" placeholder="Enter your full name" required />
+  <form id="signupForm">
+    <input type="hidden" id="signupRole" value="customer">
 
-      <label>Email:</label>
-      <input type="email" id="signupEmail" placeholder="Enter your email" required />
+    <label>Full Name:</label>
+    <input type="text" id="name" placeholder="Enter your full name" required>
 
-      <label>Phone:</label>
-      <input type="text" id="phone" placeholder="Enter phone number" required />
+    <label>Email:</label>
+    <input type="email" id="signupEmail" placeholder="Enter your email" required>
 
-      <label>Password:</label>
-      <input type="password" id="signupPassword" placeholder="Create a strong password" required />
+    <label>Phone:</label>
+    <input type="text" id="phone" placeholder="Enter phone number" required>
 
-      <button type="submit" class="submit-btn">Sign Up</button>
-    </form>
+    <label>Password:</label>
+    <input type="password" id="signupPassword" placeholder="Create a strong password" required>
 
-    <p id="signupMessage"></p>
+    <button type="submit" class="submit-btn">Sign Up</button>
+  </form>
 
-    <p style="margin-top: 20px;">
-      Already have an account? <a href="login.html">Login</a>
-    </p>
+  <p id="signupMessage"></p>
 
-    <a href="index.html" class="button-home-bottom">Back to Home</a>
-  </section>
+  <p style="margin-top: 20px;">
+    Already have an account? <a href="login.html">Login</a>
+  </p>
 
-  <script>
-    function setRole(roleName, element) {
-      document.getElementById("signupRole").value = roleName;
+  <a href="index.html" class="button-home-bottom">Back to Home</a>
+</section>
 
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.classList.remove("active");
-      });
+<script>
+  function setRole(roleName, element) {
+    document.getElementById('signupRole').value = roleName;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    element.classList.add('active');
+  }
+</script>
 
-      element.classList.add("active");
-    }
-  </script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
 
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
 </body>
 </html>

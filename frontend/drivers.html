@@ -1,209 +1,190 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Driver Dashboard - City Taxi</title>
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-top: 10px;
-    }
-
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 54px;
-      height: 28px;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: #475569;
-      transition: 0.3s;
-      border-radius: 28px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 20px;
-      width: 20px;
-      left: 4px;
-      bottom: 4px;
-      background-color: white;
-      transition: 0.3s;
-      border-radius: 50%;
-    }
-
-    input:checked + .slider {
-      background-color: #22c55e;
-    }
-
-    input:checked + .slider:before {
-      transform: translateX(26px);
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 16px;
-      margin-top: 16px;
-    }
-
-    .stat-card p {
-      font-size: 26px;
-      font-weight: bold;
-      color: #38bdf8;
-      margin-top: 6px;
-    }
-
-    .status-Pending { background: #facc15; }
-    .status-Accepted { background: #38bdf8; color: #020617; }
-    .status-Ongoing { background: #a855f7; color: #fff; }
-    .status-Completed { background: #22c55e; color: #020617; }
-    .status-Cancelled { background: #ef4444; color: #fff; }
-
-    .empty-row td {
-      text-align: center;
-      color: #94a3b8;
-      padding: 18px;
-    }
-
-    section h2 {
-      margin-bottom: 4px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driver Dashboard - City Taxi</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{min-height:100vh;background:linear-gradient(160deg,rgba(22,12,48,.95),rgba(8,45,55,.93)),url('drivers.webp') center/cover fixed;padding:24px 16px;color:#eef}
+header,.box,#message{max-width:1100px;margin:0 auto 20px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{font-size:24px;color:#ffc933}
+header a{color:#fff;text-decoration:none;margin-left:8px;padding:8px 16px;border:1px solid #ffffff44;border-radius:99px}
+header a:hover{background:#ffffff18}
+.box{background:#ffffff12;border:1px solid #ffffff22;border-radius:18px;padding:22px;backdrop-filter:blur(12px);box-shadow:0 12px 30px #0005;overflow-x:auto}
+h2{font-size:17px;color:#5eead4;margin-bottom:14px}
+.who{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+#avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700;background:linear-gradient(135deg,#ffc933,#ff8a3d);color:#241247}
+.who div:nth-child(2){flex:1;min-width:180px}
+.muted{color:#b9b6d3;font-size:14px}
+input{width:100%;padding:11px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #ffffff33;background:#0004;color:#fff;font-size:14px}
+button{padding:9px 18px;border:0;border-radius:99px;background:linear-gradient(135deg,#ffc933,#ffab2e);color:#241247;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#0003;padding:14px;border-radius:14px;color:#b9b6d3;font-size:13px}
+.card b{display:block;margin-top:4px;font-size:19px;color:#fff;word-break:break-all}
+#registerForm{margin-top:18px}
+.duty{display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:700}
+.duty input{appearance:none;width:52px;height:28px;margin:0;padding:0;border-radius:99px;background:#ffffff33;cursor:pointer;position:relative}
+.duty input::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.25s}
+.duty input:checked{background:#14b8a6}
+.duty input:checked::after{left:26px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 10px;text-align:left;font-size:14px;border-bottom:1px solid #ffffff1c}
+th{color:#b9b6d3;font-size:12px;text-transform:uppercase}
+#message{text-align:center;font-weight:700;color:#ffc933}
+.hidden{display:none!important}
+</style>
 </head>
-
 <body>
+<header>
+  <h1>🚕 City Taxi Driver</h1>
+  <nav><a href="index.html">Home</a><a href="#" onclick="logout()">Logout</a></nav>
+</header>
+<p id="message"></p>
 
-<div class="navbar">
-  <h2>🚖 City Taxi - Driver</h2>
-  <div>
-    <a href="#" onclick="logout()">Logout</a>
+<div class="box">
+  <div class="who">
+    <span id="avatar"></span>
+    <div><h3 id="name"></h3><p class="muted" id="contact"></p></div>
+    <button type="button" id="editBtn">✏️ Edit details</button>
   </div>
+  <div class="cards">
+    <div class="card">License<b id="license">Add karo</b></div>
+    <div class="card">Experience<b id="experience">Add karo</b></div>
+    <div class="card">Rating<b id="rating">New</b></div>
+    <div class="card">Driver ID<b id="driverId">-</b></div>
+  </div>
+  <form id="registerForm" class="hidden">
+    <input id="licenseInput" placeholder="License number" required>
+    <input id="experienceInput" type="number" min="0" step="1" placeholder="Experience (years)" required>
+    <button type="submit">Save</button>
+  </form>
+  <label class="duty hidden" id="dutyRow"><input type="checkbox" id="duty"> <span id="dutyText">Offline</span></label>
+  <p class="muted hidden" id="hint" style="margin-top:14px">Rides lene ke liye “Edit details” se license aur experience add karo.</p>
 </div>
 
-<div class="container">
-
-  <!-- Registration form: shown only if driver profile does not exist yet -->
-  <div class="card" id="registerCard" style="display:none;">
-    <h1>Complete Your Driver Profile</h1>
-    <p>Aapko pehli baar profile set karna hoga rides lene se pehle.</p>
-    <br>
-    <form id="driverRegisterForm">
-      <label>License Number</label>
-      <input type="text" id="licenseNumber" placeholder="Enter license number" required>
-
-      <label>Experience (years)</label>
-      <input type="number" id="experience" min="0" placeholder="Enter years of experience" required>
-
-      <button type="submit" class="btn">Register as Driver</button>
-    </form>
-    <p id="registerMessage"></p>
+<div id="dashboard" class="hidden">
+  <div class="box">
+    <h2>Ride Requests</h2>
+    <table><thead><tr><th>ID</th><th>Pickup</th><th>Drop</th><th>Cab</th><th>Km</th><th>Fare</th><th>Action</th></tr></thead><tbody id="requests"></tbody></table>
   </div>
-
-  <!-- Main dashboard: shown once driver profile exists -->
-  <div id="dashboardArea" style="display:none;">
-
-    <div class="card">
-      <h1 id="welcomeText">Welcome Driver</h1>
-      <p>License: <span id="licenseNumberText">-</span> | Experience: <span id="experienceText">-</span> yrs | Rating: <span id="ratingText">-</span></p>
-
-      <div class="toggle-row">
-        <label class="switch">
-          <input type="checkbox" id="availabilityToggle">
-          <span class="slider"></span>
-        </label>
-        <span id="availabilityText">Checking status...</span>
-      </div>
-      <p id="availabilityMessage"></p>
-    </div>
-
-    <br>
-
-    <div class="stats-grid">
-      <div class="card stat-card">
-        <h3>Total Assigned Rides</h3>
-        <p id="totalRides">0</p>
-      </div>
-      <div class="card stat-card">
-        <h3>Ongoing / Accepted</h3>
-        <p id="ongoingRides">0</p>
-      </div>
-      <div class="card stat-card">
-        <h3>Completed Rides</h3>
-        <p id="completedRides">0</p>
-      </div>
-    </div>
-
-    <br>
-
-    <section class="card">
-      <h2>New Ride Requests</h2>
-      <p>Available bookings jinhe koi driver assign nahi hua.</p>
-      <br>
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Pickup</th>
-            <th>Drop</th>
-            <th>Cab Type</th>
-            <th>Distance (km)</th>
-            <th>Fare</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="requestsTableBody">
-          <tr class="empty-row"><td colspan="7">Loading...</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <br>
-
-    <section class="card">
-      <h2>My Rides</h2>
-      <p>Rides jo aapne accept ki hain.</p>
-      <br>
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Pickup</th>
-            <th>Drop</th>
-            <th>Distance (km)</th>
-            <th>Fare</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="myRidesTableBody">
-          <tr class="empty-row"><td colspan="7">Loading...</td></tr>
-        </tbody>
-      </table>
-    </section>
-
+  <div class="box">
+    <h2>My Rides</h2>
+    <table><thead><tr><th>ID</th><th>Pickup</th><th>Drop</th><th>Fare</th><th>Status</th><th>Action</th></tr></thead><tbody id="myRides"></tbody></table>
   </div>
-
-  <p id="pageMessage"></p>
 </div>
 
 <script src="js/api.js"></script>
-<script src="js/driver.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const user = getToken() ? getUser() : null;
+if (!user || user.role !== "driver") window.location.href = "login.html";
+else {
+  $("name").textContent = user.name;
+  $("contact").textContent = [user.email, user.phone].filter(Boolean).join(" • ");
+  $("avatar").textContent = user.name.charAt(0).toUpperCase();
+}
+let driver = null;
 
+const esc = (v) => String(v ?? "-").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const emptyRow = (cols, text) => `<tr><td colspan="${cols}">${text}</td></tr>`;
+let online = false;
+
+async function api(path, method = "GET", body) {
+  try {
+    const res = await fetch(API_BASE_URL + path, { method, headers: getAuthHeaders(), body: body && JSON.stringify(body) });
+    return { status: res.status, ...(await res.json()) };
+  } catch (e) {
+    console.error(path, e);
+    return { success: false, message: "Server se connect nahi ho paya." };
+  }
+}
+
+async function loadProfile() {
+  const data = await api("/drivers/profile");
+  if (data.status === 401) return logout();
+  $("dashboard").classList.toggle("hidden", !data.success);
+  $("dutyRow").classList.toggle("hidden", !data.success);
+  $("hint").classList.toggle("hidden", data.status !== 404);
+  if (!data.success) {
+    if (data.status !== 404) $("message").textContent = data.message;
+    return;
+  }
+  const d = (driver = data.driver);
+  $("driverId").textContent = d.id;
+  $("rating").textContent = d.rating ?? "New";
+  $("experience").textContent = (d.experience ?? 0) + " yrs";
+  $("license").textContent = d.license_number;
+  setDuty(d.availability);
+  refresh();
+}
+
+function setDuty(value) {
+  online = !!value;
+  $("duty").checked = online;
+  $("dutyText").textContent = online ? "Online" : "Offline";
+}
+
+async function refresh() {
+  if ($("dashboard").classList.contains("hidden")) return;
+  if (!online) $("requests").innerHTML = emptyRow(7, "Requests dekhne ke liye Online ho jao.");
+  else {
+    const data = await api("/bookings/requests");
+    const list = data.rideRequests || [];
+    $("requests").innerHTML = !data.success ? emptyRow(7, esc(data.message)) : list.map((b) =>
+      `<tr><td>${b.id}</td><td>${esc(b.pickup_location)}</td><td>${esc(b.drop_location)}</td><td>${esc(b.cab_type)}</td><td>${esc(b.distance_km)}</td><td>₹${esc(b.estimated_fare)}</td><td><button onclick="act(${b.id},'accept')">Accept</button></td></tr>`
+    ).join("") || emptyRow(7, "Abhi koi request nahi.");
+  }
+  const data = await api("/bookings/driver/my");
+  const rides = data.rides || [];
+  $("myRides").innerHTML = !data.success ? emptyRow(6, esc(data.message)) : rides.map((r) => {
+    const open = ["Accepted", "Ongoing"].includes(r.booking_status);
+    return `<tr><td>${r.id}</td><td>${esc(r.pickup_location)}</td><td>${esc(r.drop_location)}</td><td>₹${esc(r.estimated_fare)}</td><td>${esc(r.booking_status)}</td><td>${open ? `<button onclick="act(${r.id},'complete')">Complete</button>` : "-"}</td></tr>`;
+  }).join("") || emptyRow(6, "Koi ride nahi.");
+}
+
+async function act(id, action) {
+  const data = await api(`/bookings/${id}/${action}`, "PUT");
+  $("message").textContent = data.message || "";
+  refresh();
+}
+
+$("registerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = await api(driver ? "/drivers/profile" : "/drivers/register", driver ? "PUT" : "POST", {
+    licenseNumber: $("licenseInput").value.trim(),
+    experience: Number($("experienceInput").value)
+  });
+  $("message").textContent = data.message || "";
+  if (data.success) {
+    $("registerForm").classList.add("hidden");
+    loadProfile();
+  }
+});
+
+$("editBtn").addEventListener("click", () => {
+  $("licenseInput").value = driver?.license_number || "";
+  $("experienceInput").value = driver?.experience ?? "";
+  $("registerForm").classList.toggle("hidden");
+});
+
+$("duty").addEventListener("change", async () => {
+  const value = $("duty").checked;
+  const data = await api("/drivers/availability", "PUT", { availability: value });
+  setDuty(data.success ? value : !value);
+  if (!data.success) $("message").textContent = data.message;
+  refresh();
+});
+
+function logout() {
+  localStorage.clear();
+  window.location.href = "login.html";
+}
+
+loadProfile();
+setInterval(refresh, 5000);
+</script>
 </body>
 </html>

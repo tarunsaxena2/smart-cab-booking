@@ -1,35 +1,75 @@
 const express = require("express");
-const { body } = require("express-validator");
-
-const authMiddleware = require("../middleware/authMiddleware");
-const roleMiddleware = require("../middleware/roleMiddleware");
-
-const {
-  makePayment,
-  getPaymentHistory,
-} = require("../controllers/paymentController");
+const crypto = require("crypto");
+const { body, param } = require("express-validator");
+const db = require("../config/db");
+const auth = require("../middleware/authMiddleware");
+const role = require("../middleware/roleMiddleware");
+const validate = require("../middleware/validate");
 
 const router = express.Router();
+const customer = [auth, role("customer")];
+const q = async (sql, p) => (await db.query(sql, p)).rows;
+const fail = (res, status, message) => res.status(status).json({ success: false, message });
+const bookingRule = [body("bookingId").isInt({ min: 1 }).withMessage("Invalid booking id"), validate];
 
-// Make Payment
-router.post(
-  "/",
-  authMiddleware,
-  roleMiddleware("user"),
-  [
-    body("bookingId").isNumeric().withMessage("Booking ID is required"),
-    body("amount").isNumeric().withMessage("Amount is required"),
-    body("paymentMethod").notEmpty().withMessage("Payment method is required"),
-    body("transactionId").notEmpty().withMessage("Transaction ID is required"),
-  ],
-  makePayment
-);
+// apni, bina cancel wali, bina paid booking; amount database se
+async function payable(req, res) {
+  const [booking] = await q("SELECT id, estimated_fare FROM bookings WHERE id=$1 AND user_id=$2 AND booking_status<>'Cancelled'", [req.body.bookingId, req.user.id]);
+  if (!booking) return void fail(res, 404, "Booking not found");
+  const [payment] = await q("SELECT * FROM payments WHERE booking_id=$1 ORDER BY id DESC LIMIT 1", [booking.id]);
+  if (payment?.payment_status === "Success") return void fail(res, 400, "Payment pehle hi ho chuka hai");
+  return { booking, payment };
+}
 
-// Payment History
-router.get(
-  "/:bookingId",
-  authMiddleware,
-  getPaymentHistory
-);
+const save = (found, method, txn) => found.payment
+  ? q("UPDATE payments SET payment_method=$2, transaction_id=$3, payment_status='Pending', paid_at=NULL WHERE id=$1", [found.payment.id, method, txn])
+  : q("INSERT INTO payments (booking_id, amount, payment_method, payment_status, transaction_id) VALUES ($1,$2,$3,'Pending',$4)", [found.booking.id, found.booking.estimated_fare, method, txn]);
+
+router.post("/cash", customer, bookingRule, async (req, res) => {
+  const found = await payable(req, res);
+  if (!found) return;
+  await save(found, "cash", `CASH-${found.booking.id}`);
+  res.json({ success: true, message: "Cash chuna gaya, ride ke baad driver ko do" });
+});
+
+router.post("/order", customer, bookingRule, async (req, res) => {
+  const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key?.startsWith("rzp_test_") || !secret) return fail(res, 503, "Razorpay test keys .env me set nahi hain");
+  const found = await payable(req, res);
+  if (!found) return;
+  const amount = Math.round(Number(found.booking.estimated_fare) * 100);
+  let orderId = found.payment?.payment_method === "razorpay" ? found.payment.transaction_id : null;
+  if (!orderId) {
+    const r = await fetch(`${process.env.RAZORPAY_API || "https://api.razorpay.com"}/v1/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + Buffer.from(`${key}:${secret}`).toString("base64") },
+      body: JSON.stringify({ amount, currency: "INR", receipt: `booking_${found.booking.id}` }),
+    });
+    const order = await r.json();
+    if (!r.ok) return fail(res, 502, "Razorpay order nahi ban paya, keys check karo");
+    orderId = order.id;
+    await save(found, "razorpay", orderId);
+  }
+  res.json({ success: true, key, orderId, amount });
+});
+
+// signature sahi ho tabhi paid
+router.post("/verify", customer, body(["orderId", "paymentId", "signature"]).isString().notEmpty(), validate, async (req, res) => {
+  const { orderId, paymentId, signature } = req.body;
+  const expected = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(`${orderId}|${paymentId}`).digest("hex");
+  const good = process.env.RAZORPAY_KEY_SECRET && signature.length === expected.length && crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+  if (!good) return fail(res, 400, "Payment verify nahi hua");
+  const rows = await q(
+    `UPDATE payments p SET payment_status='Success', paid_at=CURRENT_TIMESTAMP FROM bookings b
+     WHERE b.id=p.booking_id AND b.user_id=$1 AND p.transaction_id=$2 RETURNING p.booking_id`, [req.user.id, orderId]);
+  if (!rows[0]) return fail(res, 404, "Payment record nahi mila");
+  res.json({ success: true, message: "Payment verify ho gaya", bookingId: rows[0].booking_id });
+});
+
+router.get("/:bookingId", auth, param("bookingId").isInt(), validate, async (req, res) => {
+  const [b] = await q("SELECT user_id FROM bookings WHERE id=$1", [req.params.bookingId]);
+  if (!b || (req.user.role !== "admin" && b.user_id !== req.user.id)) return fail(res, 404, "Booking not found");
+  res.json({ success: true, payments: await q("SELECT * FROM payments WHERE booking_id=$1 ORDER BY id DESC", [req.params.bookingId]) });
+});
 
 module.exports = router;

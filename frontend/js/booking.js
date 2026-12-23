@@ -42,11 +42,7 @@ if (bookingForm) {
       bookingMessage.style.color = "green";
       bookingMessage.innerText = "Ride booked successfully!";
 
-      bookingForm.reset();
-
-      setTimeout(() => {
-        window.location.href = "stored-bookings.html";
-      }, 1200);
+      showPayment(data.booking);
     } catch (error) {
       console.error(error);
       bookingMessage.style.color = "red";
@@ -73,4 +69,48 @@ if (distanceInput && fareInput) {
 
     fareInput.value = Math.round(fare);
   });
+}
+
+// ---- Booking ke turant baad payment ----
+function showPayment(booking) {
+  const panel = document.getElementById("payPanel");
+  const payBtn = document.getElementById("payBtn");
+  const bookButton = bookingForm.querySelector(".submit-btn");
+
+  document.getElementById("payInfo").innerText =
+    `Booking #${booking.id} • Fare ₹${booking.estimated_fare}`;
+  panel.style.display = "block";
+  bookButton.disabled = true; // double booking na ho
+  payBtn.disabled = false;
+
+  payBtn.onclick = async () => {
+    payBtn.disabled = true;
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          bookingId: booking.id,
+          amount: Number(booking.estimated_fare),
+          paymentMethod: document.getElementById("payMethod").value,
+          transactionId: `TXN-${booking.id}-${Date.now()}`,
+        }),
+      });
+      const data = await response.json();
+
+      bookingMessage.style.color = data.success ? "green" : "red";
+      bookingMessage.innerText = data.message || data.errors?.[0]?.msg || "Payment failed!";
+
+      if (!data.success) {
+        payBtn.disabled = false;
+        return;
+      }
+      setTimeout(() => (window.location.href = "stored-bookings.html"), 1500);
+    } catch (error) {
+      console.error(error);
+      payBtn.disabled = false;
+      bookingMessage.style.color = "red";
+      bookingMessage.innerText = "Unable to connect to server!";
+    }
+  };
 }

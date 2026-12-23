@@ -36,6 +36,15 @@ const findDriverByUserId = async (userId) => {
   return result.rows[0];
 };
 
+// Update Driver Details
+const updateDriver = async (driverId, licenseNumber, experience) => {
+  const result = await db.query(
+    "UPDATE drivers SET license_number=$1, experience=$2 WHERE id=$3 RETURNING *",
+    [licenseNumber, experience, driverId]
+  );
+  return result.rows[0];
+};
+
 // Update Driver Availability
 const updateAvailability = async (
   driverId,
@@ -88,6 +97,7 @@ const deleteDriverById = async (driverId) => {
 
 module.exports = {
   createDriver,
+  updateDriver,
   findDriverByUserId,
   updateAvailability,
   getAllDrivers,

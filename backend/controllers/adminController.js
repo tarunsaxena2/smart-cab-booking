@@ -1,175 +1,61 @@
 const db = require("../config/db");
-const { getAllUsers, deleteUserById } = require("../models/User");
-const { getAllDrivers, deleteDriverById } = require("../models/Driver");
-const { getAllBookings } = require("../models/Booking");
-const { getAllPayments } = require("../models/Payment");
+const { kick } = require("../realtime");
+
+const q = async (sql, p = []) => (await db.query(sql, p)).rows;
+const SIZE = 10;
 
 const getAdminDashboard = async (req, res) => {
-  try {
-    const users = await db.query("SELECT COUNT(*) FROM users WHERE role = 'user'");
-    const drivers = await db.query("SELECT COUNT(*) FROM users WHERE role = 'driver'");
-    const bookings = await db.query("SELECT COUNT(*) FROM bookings");
-    const completedRides = await db.query("SELECT COUNT(*) FROM bookings WHERE booking_status = 'Completed'");
-    const pendingRides = await db.query("SELECT COUNT(*) FROM bookings WHERE booking_status = 'Pending'");
-    const revenue = await db.query("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE payment_status = 'Success'");
+  const [d] = await q(`SELECT
+    (SELECT COUNT(*) FROM users WHERE role='customer')::int AS "totalUsers",
+    (SELECT COUNT(*) FROM users WHERE role='driver')::int AS "totalDrivers",
+    (SELECT COUNT(*) FROM bookings)::int AS "totalBookings",
+    (SELECT COUNT(*) FROM bookings WHERE booking_status='Completed')::int AS "completedRides",
+    (SELECT COUNT(*) FROM bookings WHERE booking_status='Pending')::int AS "pendingRides",
+    (SELECT COALESCE(SUM(amount),0) FROM payments WHERE payment_status='Success')::float AS "totalRevenue"`);
+  const chart = await q(`SELECT to_char(day,'DD Mon') AS day,
+    (SELECT COUNT(*) FROM bookings WHERE booking_time::date=day)::int AS rides,
+    (SELECT COALESCE(SUM(amount),0) FROM payments WHERE payment_status='Success' AND paid_at::date=day)::float AS revenue
+    FROM (SELECT CURRENT_DATE - g AS day FROM generate_series(6,0,-1) g) days ORDER BY days.day`);
+  res.json({ success: true, dashboard: d, chart });
+};
 
-    res.status(200).json({
-      success: true,
-      dashboard: {
-        totalUsers: Number(users.rows[0].count),
-        totalDrivers: Number(drivers.rows[0].count),
-        totalBookings: Number(bookings.rows[0].count),
-        completedRides: Number(completedRides.rows[0].count),
-        pendingRides: Number(pendingRides.rows[0].count),
-        totalRevenue: Number(revenue.rows[0].coalesce),
-      },
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
+const LISTS = {
+  users: { sql: "SELECT id,name,email,phone,role,is_active,created_at FROM users", find: "name || ' ' || email" },
+  drivers: { sql: `SELECT d.id,d.user_id,d.license_number,d.experience,d.availability,d.rating,u.name,u.email,u.phone,u.is_active
+    FROM drivers d JOIN users u ON u.id=d.user_id`, find: "name || ' ' || email || ' ' || license_number" },
+  bookings: { sql: `SELECT b.id,b.pickup_location,b.drop_location,b.estimated_fare,b.booking_status,b.booking_time,u.name AS customer_name,du.name AS driver_name
+    FROM bookings b LEFT JOIN users u ON u.id=b.user_id LEFT JOIN drivers d ON d.id=b.driver_id LEFT JOIN users du ON du.id=d.user_id`,
+    find: "coalesce(customer_name,'') || ' ' || coalesce(driver_name,'') || ' ' || pickup_location || ' ' || drop_location || ' ' || booking_status" },
+  payments: { sql: `SELECT p.*,u.name AS customer_name FROM payments p LEFT JOIN bookings b ON b.id=p.booking_id LEFT JOIN users u ON u.id=b.user_id`,
+    find: "coalesce(customer_name,'') || ' ' || coalesce(transaction_id,'') || ' ' || payment_status" },
+};
+
+LISTS.reviews = { sql: `SELECT r.id,r.rating,r.comment,u.name AS customer_name,du.name AS driver_name FROM reviews r
+  LEFT JOIN users u ON u.id=r.user_id LEFT JOIN drivers d ON d.id=r.driver_id LEFT JOIN users du ON du.id=d.user_id`,
+  find: "coalesce(customer_name,'') || ' ' || coalesce(driver_name,'') || ' ' || coalesce(comment,'')" };
+
+const list = (name) => async (req, res) => {
+  const { sql, find } = LISTS[name];
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const rows = await q(`SELECT *, COUNT(*) OVER()::int AS full_count FROM (${sql}) t WHERE strpos(lower(${find}), lower($1)) > 0
+    ORDER BY id DESC LIMIT ${SIZE} OFFSET $2`, [String(req.query.search || ""), (page - 1) * SIZE]);
+  res.json({ success: true, [name]: rows, page, pages: Math.max(1, Math.ceil((rows[0]?.full_count || 0) / SIZE)) });
+};
+
+// delete ki jagah block/unblock, history bachi rehti hai
+const setBlocked = async (req, res) => {
+  const id = Number(req.params.userId);
+  if (!Number.isInteger(id) || id === req.user.id) {
+    return res.status(400).json({ success: false, message: "Ye account block nahi kar sakte" });
   }
-};
-
-// ---- Users ----
-const listUsers = async (req, res) => {
-  try {
-    const users = await getAllUsers();
-
-    res.status(200).json({
-      success: true,
-      users,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
+  const blocked = req.body?.blocked === true;
+  const [user] = await q("UPDATE users SET is_active=$1 WHERE id=$2 AND role <> 'admin' RETURNING id", [!blocked, id]);
+  if (!user) return res.status(404).json({ success: false, message: "User not found" });
+  if (blocked) {
+    await q("UPDATE drivers SET availability=FALSE WHERE user_id=$1", [id]);
+    kick(id);
   }
+  res.json({ success: true, message: blocked ? "User block ho gaya" : "User unblock ho gaya" });
 };
 
-const removeUser = async (req, res) => {
-  try {
-    const { userId } = req.params;
-
-    if (Number(userId) === req.user.id) {
-      return res.status(400).json({
-        success: false,
-        message: "You cannot delete your own admin account",
-      });
-    }
-
-    const deleted = await deleteUserById(userId);
-
-    if (!deleted) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "User deleted successfully",
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
-};
-
-// ---- Drivers ----
-const listDrivers = async (req, res) => {
-  try {
-    const drivers = await getAllDrivers();
-
-    res.status(200).json({
-      success: true,
-      drivers,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
-};
-
-const removeDriver = async (req, res) => {
-  try {
-    const { driverId } = req.params;
-
-    const deleted = await deleteDriverById(driverId);
-
-    if (!deleted) {
-      return res.status(404).json({
-        success: false,
-        message: "Driver not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Driver deleted successfully",
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
-};
-
-// ---- Bookings ----
-const listBookings = async (req, res) => {
-  try {
-    const bookings = await getAllBookings();
-
-    res.status(200).json({
-      success: true,
-      bookings,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
-};
-
-// ---- Payments ----
-const listPayments = async (req, res) => {
-  try {
-    const payments = await getAllPayments();
-
-    res.status(200).json({
-      success: true,
-      payments,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
-};
-
-module.exports = {
-  getAdminDashboard,
-  listUsers,
-  removeUser,
-  listDrivers,
-  removeDriver,
-  listBookings,
-  listPayments,
-};
+module.exports = { getAdminDashboard, list, setBlocked };

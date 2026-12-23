@@ -6,6 +6,7 @@ const jwt = require("jsonwebtoken");
 // Register User
 const registerUser = async (req, res) => {
   try {
+    // Validation Errors
     const errors = validationResult(req);
 
     if (!errors.isEmpty()) {
@@ -17,6 +18,7 @@ const registerUser = async (req, res) => {
 
     const { name, email, phone, password, role } = req.body;
 
+    // Check Existing User
     const existingUser = await findUserByEmail(email);
 
     if (existingUser) {
@@ -26,14 +28,16 @@ const registerUser = async (req, res) => {
       });
     }
 
+    // Hash Password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Create User - Defaulting to "customer" role to align with PostgreSQL enum types
     const user = await createUser(
       name,
       email,
       phone,
       hashedPassword,
-      role || "user"
+      role || "customer"
     );
 
     res.status(201).json({
@@ -41,6 +45,7 @@ const registerUser = async (req, res) => {
       message: "User registered successfully",
       user,
     });
+
   } catch (error) {
     console.error(error);
 
@@ -83,6 +88,10 @@ const loginUser = async (req, res) => {
       });
     }
 
+    if (user.is_active === false) {
+      return res.status(403).json({ success: false, message: "Aapka account block hai" });
+    }
+
     const token = jwt.sign(
       {
         id: user.id,
@@ -107,6 +116,7 @@ const loginUser = async (req, res) => {
         role: user.role,
       },
     });
+
   } catch (error) {
     console.error(error);
 
@@ -121,6 +131,10 @@ const getProfile = async (req, res) => {
   try {
     const user = await findUserByEmail(req.user.email);
 
+    if (!user) {
+      return res.status(401).json({ success: false, message: "User not found" });
+    }
+
     res.json({
       success: true,
       user: {
@@ -131,6 +145,7 @@ const getProfile = async (req, res) => {
         role: user.role,
       },
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
