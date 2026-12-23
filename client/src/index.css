@@ -6,3 +6,4 @@
   .btn { @apply rounded-full bg-taxi px-5 py-2.5 font-bold text-violet disabled:opacity-60; }
   .card { @apply rounded-2xl bg-white p-6 shadow-lg dark:bg-slate-800; }
 }
+.leaflet-control-attribution a { text-decoration: underline; }

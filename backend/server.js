@@ -21,6 +21,7 @@ require("./realtime").init(server);
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.set("trust proxy", 1);
 app.use(require("helmet")({ contentSecurityPolicy: false }));
+app.use(require("./middleware/responseFormat"));
 app.use(express.json());
 const rateLimit = require("express-rate-limit");
 app.use(["/api/auth/login", "/api/auth/register", "/api/auth/password"], rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, message: { success: false, message: "Bahut koshish ho gayi, 15 minute baad try karo" } }));
