@@ -88,6 +88,10 @@ const loginUser = async (req, res) => {
       });
     }
 
+    if (user.is_active === false) {
+      return res.status(403).json({ success: false, message: "Aapka account block hai" });
+    }
+
     const token = jwt.sign(
       {
         id: user.id,
@@ -126,6 +130,10 @@ const loginUser = async (req, res) => {
 const getProfile = async (req, res) => {
   try {
     const user = await findUserByEmail(req.user.email);
+
+    if (!user) {
+      return res.status(401).json({ success: false, message: "User not found" });
+    }
 
     res.json({
       success: true,

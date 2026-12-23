@@ -1,0 +1,36 @@
+const express = require("express");
+const { body } = require("express-validator");
+const auth = require("../middleware/authMiddleware");
+const role = require("../middleware/roleMiddleware");
+const validate = require("../middleware/validate");
+const { findDriverByUserId } = require("../models/Driver");
+const { getVehiclesByDriver, createVehicle } = require("../models/Vehicle");
+
+const router = express.Router();
+
+router.use(auth, role("driver"), async (req, res, next) => {
+  req.driver = await findDriverByUserId(req.user.id);
+  if (!req.driver) return res.status(404).json({ success: false, message: "Driver profile not found" });
+  next();
+});
+
+router.get("/", async (req, res) => {
+  res.json({ success: true, vehicles: await getVehiclesByDriver(req.driver.id) });
+});
+
+router.post(
+  "/",
+  [
+    body("vehicleType").isIn(["Mini", "Sedan", "SUV"]).withMessage("Type Mini, Sedan ya SUV ho"),
+    body("vehicleName").trim().notEmpty().withMessage("Vehicle name required"),
+    body("vehicleNumber").trim().notEmpty().withMessage("Vehicle number required"),
+    body("seatingCapacity").optional().isInt({ min: 1, max: 10 }),
+  ],
+  validate,
+  async (req, res) => {
+    const vehicle = await createVehicle(req.driver.id, req.body);
+    res.status(201).json({ success: true, message: "Vehicle added", vehicle });
+  }
+);
+
+module.exports = router;

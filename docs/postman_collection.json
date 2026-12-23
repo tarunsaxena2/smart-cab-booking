@@ -1,0 +1,272 @@
+{
+ "info": {
+  "name": "Smart Cab",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "base",
+   "value": "http://localhost:5000/api"
+  },
+  {
+   "key": "token",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "Login",
+   "request": {
+    "method": "POST",
+    "url": "{{base}}/auth/login",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"email\": \"cust@test.com\", \"password\": \"secret1\"}"
+    }
+   }
+  },
+  {
+   "name": "Profile update",
+   "request": {
+    "method": "PUT",
+    "url": "{{base}}/auth/profile",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"name\": \"Test\", \"phone\": \"9999999999\"}"
+    }
+   }
+  },
+  {
+   "name": "Password",
+   "request": {
+    "method": "PUT",
+    "url": "{{base}}/auth/password",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"currentPassword\": \"secret1\", \"newPassword\": \"secret2\"}"
+    }
+   }
+  },
+  {
+   "name": "Fare estimate",
+   "request": {
+    "method": "POST",
+    "url": "{{base}}/bookings/estimate",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"pickup\": {\"lat\": 27.17, \"lng\": 78.0}, \"drop\": {\"lat\": 27.88, \"lng\": 78.08}}"
+    }
+   }
+  },
+  {
+   "name": "Book ride",
+   "request": {
+    "method": "POST",
+    "url": "{{base}}/bookings",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"pickup\": {\"lat\": 27.17, \"lng\": 78.0}, \"drop\": {\"lat\": 27.88, \"lng\": 78.08}, \"pickupLocation\": \"Agra\", \"dropLocation\": \"Aligarh\", \"cabType\": \"Mini\"}"
+    }
+   }
+  },
+  {
+   "name": "My rides",
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/bookings/my?page=1&limit=5",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Stats",
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/bookings/stats",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Ride detail",
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/bookings/1",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Cancel",
+   "request": {
+    "method": "PUT",
+    "url": "{{base}}/bookings/1/cancel",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Accept (driver)",
+   "request": {
+    "method": "PUT",
+    "url": "{{base}}/bookings/1/accept",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Start (driver)",
+   "request": {
+    "method": "PUT",
+    "url": "{{base}}/bookings/1/start",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Complete (driver)",
+   "request": {
+    "method": "PUT",
+    "url": "{{base}}/bookings/1/complete",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Notifications",
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/notifications/my",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Unread count",
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/notifications/unread-count",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{token}}"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -93,11 +93,22 @@
       <th>Fare</th>
       <th>Status</th>
       <th>Booking Time</th>
+      <th>Review</th>
     </tr>
   </thead>
 
   <tbody id="bookingTable"></tbody>
 </table>
+
+<div id="reviewBox" style="display:none;max-width:420px;margin:20px auto;padding:20px;border-radius:14px;background:#241247;color:#fff">
+  <h3 id="reviewTitle" style="margin-bottom:10px"></h3>
+  <select id="rating" style="width:100%;padding:10px;border-radius:8px;margin-bottom:10px">
+    <option value="5">⭐⭐⭐⭐⭐</option><option value="4">⭐⭐⭐⭐</option><option value="3">⭐⭐⭐</option><option value="2">⭐⭐</option><option value="1">⭐</option>
+  </select>
+  <textarea id="comment" rows="3" placeholder="Ride kaisi thi?" style="width:100%;padding:10px;border-radius:8px;margin-bottom:10px;box-sizing:border-box"></textarea>
+  <button type="button" id="sendReview" style="padding:10px 20px;border:0;border-radius:99px;background:#ffc933;font-weight:700;cursor:pointer">Submit Review</button>
+  <p id="reviewMsg" style="margin-top:8px"></p>
+</div>
 
 <script src="js/api.js"></script>
 <script>
@@ -120,7 +131,7 @@
       if (!data.success || data.bookings.length === 0) {
         table.innerHTML = `
           <tr>
-            <td class="no-data" colspan="8">No bookings found.</td>
+            <td class="no-data" colspan="9">No bookings found.</td>
           </tr>`;
         return;
       }
@@ -138,6 +149,7 @@
             <td>₹${b.estimated_fare || 0}</td>
             <td><span class="status">${b.booking_status}</span></td>
             <td>${new Date(b.booking_time).toLocaleString()}</td>
+            <td>${b.reviewed ? "✅ Done" : b.booking_status === "Completed" ? `<button type="button" onclick="openReview(${b.id}, ${b.driver_id})">⭐ Rate</button>` : "-"}</td>
           </tr>
         `;
       });
@@ -146,9 +158,43 @@
       console.error(error);
       table.innerHTML = `
         <tr>
-          <td class="no-data" colspan="8">Unable to load bookings.</td>
+          <td class="no-data" colspan="9">Unable to load bookings.</td>
         </tr>`;
     }
+  }
+
+  function openReview(bookingId, driverId) {
+    const box = document.getElementById("reviewBox");
+    const msg = document.getElementById("reviewMsg");
+    document.getElementById("reviewTitle").innerText = `Ride #${bookingId} ko rate karo`;
+    document.getElementById("comment").value = "";
+    msg.innerText = "";
+    box.style.display = "block";
+    box.scrollIntoView({ behavior: "smooth" });
+
+    document.getElementById("sendReview").onclick = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/reviews`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            bookingId,
+            driverId,
+            rating: Number(document.getElementById("rating").value),
+            comment: document.getElementById("comment").value.trim()
+          })
+        });
+        const data = await response.json();
+        msg.innerText = data.message || data.errors?.[0]?.msg || "Review failed!";
+        if (data.success) {
+          loadBookings();
+          setTimeout(() => (box.style.display = "none"), 1500);
+        }
+      } catch (error) {
+        console.error(error);
+        msg.innerText = "Unable to connect to server!";
+      }
+    };
   }
 
   loadBookings();

@@ -1,0 +1,23 @@
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+export async function api(path, { method = "GET", body } = {}) {
+  const token = localStorage.getItem("token");
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+      body: body && JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Server se connect nahi ho paya");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) window.dispatchEvent(new Event("logout"));
+  if (!res.ok || !data.success) {
+    const error = new Error(data.message || "Kuch galat ho gaya");
+    error.fields = Object.fromEntries((data.errors || []).map((e) => [e.path, e.msg]));
+    throw error;
+  }
+  return data;
+}

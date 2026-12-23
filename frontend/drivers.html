@@ -4,607 +4,187 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Driver Dashboard - City Taxi</title>
-
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI', Arial, sans-serif;}
-
-body{
-min-height:100vh;
-background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),url('drivers.webp') no-repeat center/cover;
-padding:20px;
-color:#333;
-}
-
-header{
-background:rgba(0,0,0,.85);
-padding:20px;
-border-radius:10px;
-color:#fff;
-text-align:center;
-margin-bottom:25px;
-box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-}
-
-nav{
-margin-top:15px;
-}
-
-nav a{
-color:#fff;
-text-decoration:none;
-padding:8px 15px;
-background:#4CAF50;
-border-radius:5px;
-margin:5px;
-display:inline-block;
-font-weight: bold;
-transition: 0.2s;
-}
-
-nav a:hover{
-background: #439a46;
-}
-
-.container{
-background:#fff;
-padding:25px;
-border-radius:15px;
-margin-bottom:20px;
-box-shadow: 0 5px 20px rgba(0,0,0,0.2);
-overflow-x:auto;
-}
-
-h2{
-text-align:center;
-color:#2e7d32;
-margin-bottom:20px;
-font-size: 1.5rem;
-border-bottom: 2px solid #e0e0e0;
-padding-bottom: 10px;
-}
-
-.dashboard-card{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-gap:15px;
-margin-bottom:20px;
-}
-
-.card{
-background:#f8f9fa;
-padding:15px;
-border-radius:10px;
-text-align:center;
-box-shadow:0 3px 8px rgba(0,0,0,.08);
-border: 1px solid #e9ecef;
-}
-
-.card h3{
-color:#6c757d;
-font-size: 14px;
-text-transform: uppercase;
-margin-bottom:8px;
-}
-
-.card p{
-font-size: 20px;
-font-weight:bold;
-color:#2e7d32;
-}
-
-/* Duty Toggle Section */
-.duty-panel {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #f1f8e9;
-  border: 2px solid #c5e1a5;
-  padding: 15px 20px;
-  border-radius: 10px;
-  margin-bottom: 20px;
-}
-
-.toggle-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 60px;
-  height: 34px;
-}
-
-.switch input { 
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  -webkit-transition: .4s;
-  transition: .4s;
-  border-radius: 34px;
-}
-
-.slider:before {
-  position: absolute;
-  content: "";
-  height: 26px;
-  width: 26px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  -webkit-transition: .4s;
-  transition: .4s;
-  border-radius: 50%;
-}
-
-input:checked + .slider {
-  background-color: #4CAF50;
-}
-
-input:focus + .slider {
-  box-shadow: 0 0 1px #4CAF50;
-}
-
-input:checked + .slider:before {
-  -webkit-transform: translateX(26px);
-  -ms-transform: translateX(26px);
-  transform: translateX(26px);
-}
-
-.duty-status-text {
-  font-weight: bold;
-  font-size: 16px;
-}
-
-table{
-width:100%;
-border-collapse:collapse;
-margin-top: 10px;
-}
-
-th,td{
-border:1px solid #e9ecef;
-padding:12px;
-text-align:center;
-font-size:14px;
-}
-
-th{
-background:#4CAF50;
-color:white;
-text-transform: uppercase;
-font-size: 13px;
-letter-spacing: 0.5px;
-}
-
-tr:nth-child(even) {
-  background-color: #f8f9fa;
-}
-
-button{
-padding:8px 14px;
-border:none;
-border-radius:5px;
-cursor:pointer;
-color:white;
-font-weight:bold;
-font-size: 13px;
-transition: 0.2s;
-box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-}
-
-button:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-.accept-btn{background:#2196F3;}
-.start-btn{background:#ff9800;}
-.complete-btn{background:#4CAF50;}
-.loc-btn{
-  background:#607d8b;
-  display: block;
-  margin: 0 auto 15px auto;
-  padding: 10px 20px;
-  font-size: 14px;
-}
-
-#message{
-text-align:center;
-font-weight:bold;
-margin:15px;
-color: #d32f2f;
-}
-
-#locationMessage {
-  text-align: center;
-  font-size: 13px;
-  font-weight: bold;
-  margin-top: -10px;
-  margin-bottom: 15px;
-}
-
-.badge {
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: bold;
-}
-.badge-pending { background: #fff3cd; color: #856404; }
-.badge-accepted { background: #cce5ff; color: #004085; }
-.badge-ongoing { background: #e2e3e5; color: #383d41; }
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{min-height:100vh;background:linear-gradient(160deg,rgba(22,12,48,.95),rgba(8,45,55,.93)),url('drivers.webp') center/cover fixed;padding:24px 16px;color:#eef}
+header,.box,#message{max-width:1100px;margin:0 auto 20px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{font-size:24px;color:#ffc933}
+header a{color:#fff;text-decoration:none;margin-left:8px;padding:8px 16px;border:1px solid #ffffff44;border-radius:99px}
+header a:hover{background:#ffffff18}
+.box{background:#ffffff12;border:1px solid #ffffff22;border-radius:18px;padding:22px;backdrop-filter:blur(12px);box-shadow:0 12px 30px #0005;overflow-x:auto}
+h2{font-size:17px;color:#5eead4;margin-bottom:14px}
+.who{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+#avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700;background:linear-gradient(135deg,#ffc933,#ff8a3d);color:#241247}
+.who div:nth-child(2){flex:1;min-width:180px}
+.muted{color:#b9b6d3;font-size:14px}
+input{width:100%;padding:11px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #ffffff33;background:#0004;color:#fff;font-size:14px}
+button{padding:9px 18px;border:0;border-radius:99px;background:linear-gradient(135deg,#ffc933,#ffab2e);color:#241247;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#0003;padding:14px;border-radius:14px;color:#b9b6d3;font-size:13px}
+.card b{display:block;margin-top:4px;font-size:19px;color:#fff;word-break:break-all}
+#registerForm{margin-top:18px}
+.duty{display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:700}
+.duty input{appearance:none;width:52px;height:28px;margin:0;padding:0;border-radius:99px;background:#ffffff33;cursor:pointer;position:relative}
+.duty input::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.25s}
+.duty input:checked{background:#14b8a6}
+.duty input:checked::after{left:26px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 10px;text-align:left;font-size:14px;border-bottom:1px solid #ffffff1c}
+th{color:#b9b6d3;font-size:12px;text-transform:uppercase}
+#message{text-align:center;font-weight:700;color:#ffc933}
+.hidden{display:none!important}
 </style>
 </head>
-
 <body>
-
 <header>
-<h1>City Taxi - Driver Dashboard</h1>
-<nav>
-<a href="index.html">Home</a>
-<a href="#" onclick="logoutUser()">Logout</a>
-</nav>
+  <h1>🚕 City Taxi Driver</h1>
+  <nav><a href="index.html">Home</a><a href="#" onclick="logout()">Logout</a></nav>
 </header>
-
-<!-- Duty Toggle Panel -->
-<div class="container" style="padding: 15px; margin-bottom: 15px;">
-  <div class="duty-panel">
-    <div class="toggle-container">
-      <label class="switch">
-        <input type="checkbox" id="dutyToggle" onchange="toggleDriverMode()">
-        <span class="slider"></span>
-      </label>
-      <span class="duty-status-text">Driver Mode: <span id="dutyStatusLabel" style="color: #666;">Offline</span></span>
-    </div>
-    <div>
-      <button onclick="updateLocation()" class="loc-btn" style="margin: 0;">📍 Send GPS Coordinates</button>
-    </div>
-  </div>
-  <p id="locationMessage"></p>
-</div>
-
-<div class="container">
-<h2>Driver Profile</h2>
-<div class="dashboard-card">
-<div class="card">
-<h3>Driver ID</h3>
-<p id="driverId">-</p>
-</div>
-<div class="card">
-<h3>Availability</h3>
-<p id="availability">-</p>
-</div>
-<div class="card">
-<h3>Rating</h3>
-<p id="rating">-</p>
-</div>
-<div class="card">
-<h3>Experience</h3>
-<p id="experience">-</p>
-</div>
-<div class="card">
-<h3>License</h3>
-<p id="licenseNumber">-</p>
-</div>
-</div>
-</div>
-
-<div class="container">
-<h2>Active & Nearby Ride Requests</h2>
 <p id="message"></p>
 
-<table>
-<thead>
-<tr>
-<th>Booking ID</th>
-<th>Passenger Detail</th>
-<th>Pickup Point</th>
-<th>Drop Point</th>
-<th>Cab Model</th>
-<th>Distance</th>
-<th>Fare Estimate</th>
-<th>Status</th>
-<th>Action Panel</th>
-</tr>
-</thead>
-<tbody id="requestsTable"></tbody>
-</table>
+<div class="box">
+  <div class="who">
+    <span id="avatar"></span>
+    <div><h3 id="name"></h3><p class="muted" id="contact"></p></div>
+    <button type="button" id="editBtn">✏️ Edit details</button>
+  </div>
+  <div class="cards">
+    <div class="card">License<b id="license">Add karo</b></div>
+    <div class="card">Experience<b id="experience">Add karo</b></div>
+    <div class="card">Rating<b id="rating">New</b></div>
+    <div class="card">Driver ID<b id="driverId">-</b></div>
+  </div>
+  <form id="registerForm" class="hidden">
+    <input id="licenseInput" placeholder="License number" required>
+    <input id="experienceInput" type="number" min="0" step="1" placeholder="Experience (years)" required>
+    <button type="submit">Save</button>
+  </form>
+  <label class="duty hidden" id="dutyRow"><input type="checkbox" id="duty"> <span id="dutyText">Offline</span></label>
+  <p class="muted hidden" id="hint" style="margin-top:14px">Rides lene ke liye “Edit details” se license aur experience add karo.</p>
+</div>
+
+<div id="dashboard" class="hidden">
+  <div class="box">
+    <h2>Ride Requests</h2>
+    <table><thead><tr><th>ID</th><th>Pickup</th><th>Drop</th><th>Cab</th><th>Km</th><th>Fare</th><th>Action</th></tr></thead><tbody id="requests"></tbody></table>
+  </div>
+  <div class="box">
+    <h2>My Rides</h2>
+    <table><thead><tr><th>ID</th><th>Pickup</th><th>Drop</th><th>Fare</th><th>Status</th><th>Action</th></tr></thead><tbody id="myRides"></tbody></table>
+  </div>
 </div>
 
 <script src="js/api.js"></script>
-
 <script>
-// Authentication Guards
-if (!getToken()) {
-  alert("Please login first.");
-  window.location.href = "login.html";
+const $ = (id) => document.getElementById(id);
+const user = getToken() ? getUser() : null;
+if (!user || user.role !== "driver") window.location.href = "login.html";
+else {
+  $("name").textContent = user.name;
+  $("contact").textContent = [user.email, user.phone].filter(Boolean).join(" • ");
+  $("avatar").textContent = user.name.charAt(0).toUpperCase();
 }
+let driver = null;
 
-const user = getUser();
-if (!user || user.role !== "driver") {
-  alert("Only drivers can access this page.");
-  window.location.href = "login.html";
-}
+const esc = (v) => String(v ?? "-").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const emptyRow = (cols, text) => `<tr><td colspan="${cols}">${text}</td></tr>`;
+let online = false;
 
-const message = document.getElementById("message");
-const requestsTable = document.getElementById("requestsTable");
-let requestPoller = null; // Holds our loop interval reference
-
-async function loadDriverDashboard() {
+async function api(path, method = "GET", body) {
   try {
-    const response = await fetch(`${API_BASE_URL}/drivers/dashboard`, {
-      headers: getAuthHeaders()
-    });
-    const data = await response.json();
-
-    if (!data.success) {
-      message.innerText = data.message || "Unable to load driver profile";
-      return;
-    }
-
-    document.getElementById("driverId").innerText = data.dashboard.driverId;
-    document.getElementById("availability").innerText = data.dashboard.availability ? "Online" : "Offline";
-    document.getElementById("rating").innerText = data.dashboard.rating || "5.0";
-    document.getElementById("experience").innerText = (data.dashboard.experience || "0") + " years";
-    document.getElementById("licenseNumber").innerText = data.dashboard.licenseNumber || "N/A";
-
-    // Set toggle element checkmark based on current backend status
-    const dutyToggle = document.getElementById("dutyToggle");
-    const label = document.getElementById("dutyStatusLabel");
-    
-    if (data.dashboard.availability) {
-      dutyToggle.checked = true;
-      label.innerText = "Online (Radar Active)";
-      label.style.color = "green";
-      startRadarPolling(); // Instantly spin up incoming request checks
-    } else {
-      dutyToggle.checked = false;
-      label.innerText = "Offline";
-      label.style.color = "#666";
-    }
-
-  } catch (error) {
-    console.error(error);
-    message.innerText = "Server connection failed.";
+    const res = await fetch(API_BASE_URL + path, { method, headers: getAuthHeaders(), body: body && JSON.stringify(body) });
+    return { status: res.status, ...(await res.json()) };
+  } catch (e) {
+    console.error(path, e);
+    return { success: false, message: "Server se connect nahi ho paya." };
   }
 }
 
-// Driver Mode State Control Switch
-async function toggleDriverMode() {
-  const dutyToggle = document.getElementById("dutyToggle");
-  const label = document.getElementById("dutyStatusLabel");
-  const isOnline = dutyToggle.checked;
-
-  label.innerText = "Updating status...";
-  label.style.color = "#ff9800";
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/drivers/status`, {
-      method: "PUT",
-      headers: {
-        ...getAuthHeaders(),
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ availability: isOnline })
-    });
-
-    const data = await response.json();
-
-    if (!data.success) {
-      dutyToggle.checked = !isOnline; // Revert switch UI on error
-      label.innerText = "Error changing status";
-      return;
-    }
-
-    // Reflect status update and handle poller loop lifecycle
-    if (isOnline) {
-      label.innerText = "Online (Radar Active)";
-      label.style.color = "green";
-      document.getElementById("availability").innerText = "Online";
-      startRadarPolling();
-      updateLocation(); // Send initial GPS coordinates upon turning online
-    } else {
-      label.innerText = "Offline";
-      label.style.color = "#666";
-      document.getElementById("availability").innerText = "Offline";
-      stopRadarPolling();
-      requestsTable.innerHTML = `<tr><td colspan="9">Turn on Driver Mode to track nearby customers.</td></tr>`;
-    }
-
-  } catch (error) {
-    console.error(error);
-    dutyToggle.checked = !isOnline;
-    label.innerText = "Connection error.";
+async function loadProfile() {
+  const data = await api("/drivers/profile");
+  if (data.status === 401) return logout();
+  $("dashboard").classList.toggle("hidden", !data.success);
+  $("dutyRow").classList.toggle("hidden", !data.success);
+  $("hint").classList.toggle("hidden", data.status !== 404);
+  if (!data.success) {
+    if (data.status !== 404) $("message").textContent = data.message;
+    return;
   }
+  const d = (driver = data.driver);
+  $("driverId").textContent = d.id;
+  $("rating").textContent = d.rating ?? "New";
+  $("experience").textContent = (d.experience ?? 0) + " yrs";
+  $("license").textContent = d.license_number;
+  setDuty(d.availability);
+  refresh();
 }
 
-function startRadarPolling() {
-  if (requestPoller) clearInterval(requestPoller);
-  loadRideRequests(); // Run initial fetch immediately
-  requestPoller = setInterval(loadRideRequests, 5000); // Check every 5 seconds for nearby rides
+function setDuty(value) {
+  online = !!value;
+  $("duty").checked = online;
+  $("dutyText").textContent = online ? "Online" : "Offline";
 }
 
-function stopRadarPolling() {
-  if (requestPoller) {
-    clearInterval(requestPoller);
-    requestPoller = null;
+async function refresh() {
+  if ($("dashboard").classList.contains("hidden")) return;
+  if (!online) $("requests").innerHTML = emptyRow(7, "Requests dekhne ke liye Online ho jao.");
+  else {
+    const data = await api("/bookings/requests");
+    const list = data.rideRequests || [];
+    $("requests").innerHTML = !data.success ? emptyRow(7, esc(data.message)) : list.map((b) =>
+      `<tr><td>${b.id}</td><td>${esc(b.pickup_location)}</td><td>${esc(b.drop_location)}</td><td>${esc(b.cab_type)}</td><td>${esc(b.distance_km)}</td><td>₹${esc(b.estimated_fare)}</td><td><button onclick="act(${b.id},'accept')">Accept</button></td></tr>`
+    ).join("") || emptyRow(7, "Abhi koi request nahi.");
   }
+  const data = await api("/bookings/driver/my");
+  const rides = data.rides || [];
+  $("myRides").innerHTML = !data.success ? emptyRow(6, esc(data.message)) : rides.map((r) => {
+    const open = ["Accepted", "Ongoing"].includes(r.booking_status);
+    return `<tr><td>${r.id}</td><td>${esc(r.pickup_location)}</td><td>${esc(r.drop_location)}</td><td>₹${esc(r.estimated_fare)}</td><td>${esc(r.booking_status)}</td><td>${open ? `<button onclick="act(${r.id},'complete')">Complete</button>` : "-"}</td></tr>`;
+  }).join("") || emptyRow(6, "Koi ride nahi.");
 }
 
-async function loadRideRequests() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/bookings/requests`, {
-      headers: getAuthHeaders()
-    });
-    const data = await response.json();
+async function act(id, action) {
+  const data = await api(`/bookings/${id}/${action}`, "PUT");
+  $("message").textContent = data.message || "";
+  refresh();
+}
 
-    requestsTable.innerHTML = "";
-    message.innerText = "";
-
-    if (!data.success || !data.rideRequests || data.rideRequests.length === 0) {
-      requestsTable.innerHTML = `<tr><td colspan="9">No pending or active requests nearby right now.</td></tr>`;
-      return;
-    }
-
-    data.rideRequests.forEach((b) => {
-      let actionColumn = "";
-      let statusBadge = `<span class="badge badge-pending">${b.booking_status}</span>`;
-      
-      // Dynamic Action Layout matching Trip Life Cycle States
-      if (b.booking_status === "pending") {
-        actionColumn = `<button class="accept-btn" onclick="acceptRide(${b.id})">Accept Ride</button>`;
-      } else if (b.booking_status === "accepted") {
-        statusBadge = `<span class="badge badge-accepted">Accepted</span>`;
-        actionColumn = `<button class="start-btn" onclick="updateRideStatus(${b.id}, 'ongoing')">Start Trip</button>`;
-      } else if (b.booking_status === "ongoing") {
-        statusBadge = `<span class="badge badge-ongoing">En Route</span>`;
-        actionColumn = `<button class="complete-btn" onclick="updateRideStatus(${b.id}, 'completed')">Complete Ride</button>`;
-      } else {
-        actionColumn = `<span style="color: #777; font-style: italic;">No action</span>`;
-      }
-
-      // Render rows with detailed customer context parameters
-      requestsTable.innerHTML += `
-        <tr>
-          <td><strong>#${b.id}</strong></td>
-          <td>
-            <div style="text-align: left; font-size: 13px;">
-              👤 <strong>${b.customer_name || "Passenger"}</strong><br>
-              📞 ${b.customer_phone || b.phone || "No contact"}
-            </div>
-          </td>
-          <td><div style="max-width: 150px; font-size: 12px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;" title="${b.pickup_location}">${b.pickup_location}</div></td>
-          <td><div style="max-width: 150px; font-size: 12px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;" title="${b.drop_location}">${b.drop_location}</div></td>
-          <td>${b.cab_type}</td>
-          <td>${b.distance_km ? b.distance_km + ' km' : "-"}</td>
-          <td><span style="color: #2e7d32; font-weight: bold;">₹${b.estimated_fare || 0}</span></td>
-          <td>${statusBadge}</td>
-          <td>${actionColumn}</td>
-        </tr>
-      `;
-    });
-
-  } catch (error) {
-    console.error("Error loading requests:", error);
-    requestsTable.innerHTML = `<tr><td colspan="9" style="color: red;">Error checking radar incoming feeds.</td></tr>`;
+$("registerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = await api(driver ? "/drivers/profile" : "/drivers/register", driver ? "PUT" : "POST", {
+    licenseNumber: $("licenseInput").value.trim(),
+    experience: Number($("experienceInput").value)
+  });
+  $("message").textContent = data.message || "";
+  if (data.success) {
+    $("registerForm").classList.add("hidden");
+    loadProfile();
   }
-}
+});
 
-async function acceptRide(bookingId) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/bookings/${bookingId}/accept`, {
-      method: "PUT",
-      headers: getAuthHeaders()
-    });
-    const data = await response.json();
+$("editBtn").addEventListener("click", () => {
+  $("licenseInput").value = driver?.license_number || "";
+  $("experienceInput").value = driver?.experience ?? "";
+  $("registerForm").classList.toggle("hidden");
+});
 
-    if (!data.success) {
-      alert(data.message || "Unable to accept ride");
-      return;
-    }
+$("duty").addEventListener("change", async () => {
+  const value = $("duty").checked;
+  const data = await api("/drivers/availability", "PUT", { availability: value });
+  setDuty(data.success ? value : !value);
+  if (!data.success) $("message").textContent = data.message;
+  refresh();
+});
 
-    alert("🎉 Ride assigned to you successfully! Contact passenger to proceed.");
-    loadRideRequests();
-  } catch (error) {
-    console.error(error);
-    alert("Server communication error.");
-  }
-}
-
-// Unified step transitions handler (Handles 'ongoing' and 'completed' steps)
-async function updateRideStatus(bookingId, targetStatus) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/bookings/${bookingId}/status`, {
-      method: "PUT",
-      headers: {
-        ...getAuthHeaders(),
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ status: targetStatus })
-    });
-    const data = await response.json();
-
-    if (!data.success) {
-      alert(data.message || `Failed to transition trip status to ${targetStatus}`);
-      return;
-    }
-
-    if (targetStatus === 'completed') {
-      alert("✅ Trip completed successfully! Fare collection unlocked.");
-    } else {
-      alert("🚖 Ride started! Keep safe on the roads.");
-    }
-    loadRideRequests();
-  } catch (error) {
-    console.error(error);
-    alert("Server update error.");
-  }
-}
-
-async function updateLocation() {
-    if (!navigator.geolocation) {
-        alert("Geolocation is not supported by your browser.");
-        return;
-    }
-
-    const locMsg = document.getElementById("locationMessage");
-    locMsg.style.color = "#ff9800";
-    locMsg.innerHTML = "⏳ Fetching GPS lock...";
-
-    navigator.geolocation.getCurrentPosition(async (position) => {
-        const latitude = position.coords.latitude;
-        const longitude = position.coords.longitude;
-
-        try {
-            const response = await fetch(`${API_BASE_URL}/drivers/location`, {
-                method: "PUT",
-                headers: {
-                    ...getAuthHeaders(),
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ latitude, longitude })
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-                locMsg.style.color = "green";
-                locMsg.innerHTML = `✅ Location Synced (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
-            } else {
-                locMsg.style.color = "red";
-                locMsg.innerHTML = data.message;
-            }
-        } catch (err) {
-            console.log(err);
-            locMsg.style.color = "red";
-            locMsg.innerHTML = "Unable to upload location to server tracking lines.";
-        }
-    }, (error) => {
-        locMsg.style.color = "red";
-        locMsg.innerHTML = "❌ GPS Lock denied. Check browser location configurations.";
-    });
-}
-
-function logoutUser() {
+function logout() {
   localStorage.clear();
   window.location.href = "login.html";
 }
 
-// Initial Core Bootstrapper
-loadDriverDashboard();
+loadProfile();
+setInterval(refresh, 5000);
 </script>
-
 </body>
 </html>

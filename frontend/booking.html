@@ -262,6 +262,17 @@
     </form>
 
     <p id="bookingMessage"></p>
+
+    <div id="payPanel" style="display:none;margin:14px 0;padding:18px;border-radius:14px;background:linear-gradient(135deg,#241247,#0f4c5c);color:#fff">
+      <h3 style="margin-bottom:6px">💳 Payment</h3>
+      <p id="payInfo" style="margin-bottom:12px"></p>
+      <select id="payMethod" style="width:100%;padding:10px;border-radius:8px;margin-bottom:10px">
+        <option value="cash">Cash (ride ke baad)</option>
+        <option value="upi">UPI (demo)</option>
+        <option value="card">Card (demo)</option>
+      </select>
+      <button type="button" id="payBtn" style="width:100%;padding:12px;border:0;border-radius:99px;background:#ffc933;color:#241247;font-weight:700;cursor:pointer">Confirm Payment</button>
+    </div>
     <a href="stored-bookings.html" class="button-link">View My Bookings</a>
     <a href="index.html" class="button-home-bottom">Back to Home</a>
   </div>
