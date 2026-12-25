@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import Announcement from "./Announcement";
 import Bell from "./Bell";
 import Toaster from "./Toast";
 import { useAuth } from "../context/AuthContext";
 
 const links = {
-  customer: [["/customer", "Dashboard"], ["/customer/book", "Book Ride"], ["/profile", "Profile"]],
-  driver: [["/driver", "Dashboard"], ["/profile", "Profile"]],
-  admin: [["/admin", "Dashboard"], ["/profile", "Profile"]],
+  customer: [["/customer", "Dashboard"], ["/customer/book", "Book Ride"], ["/complaints", "Complaints"], ["/profile", "Profile"]],
+  driver: [["/driver", "Dashboard"], ["/complaints", "Complaints"], ["/driver/attendance", "Attendance"], ["/profile", "Profile"]],
+  admin: [["/admin", "Dashboard"], ["/complaints", "Complaints"], ["/admin/attendance", "Attendance"], ["/admin/announce", "Announcements"], ["/admin/staff", "Accounts"], ["/admin/accounts", "Accounts"], ["/profile", "Profile"]],
 };
 
 export default function Layout() {
@@ -30,13 +31,13 @@ export default function Layout() {
       </header>
       <div className="flex flex-col md:flex-row">
         {user && (
-          <nav className="flex gap-2 p-4 md:w-52 md:flex-col">
+          <nav className="flex flex-wrap gap-2 p-4 md:w-52 md:flex-col">
             {links[user.role]?.map(([to, label]) => (
               <NavLink key={to} to={to} end className={({ isActive }) => `rounded-xl px-4 py-2 ${isActive ? "bg-teal text-white" : ""}`}>{label}</NavLink>
             ))}
           </nav>
         )}
-        <main className="min-w-0 flex-1 p-4"><Outlet /></main>
+        <main className="min-w-0 flex-1 p-4">{user && <Announcement />}<Outlet /></main>
         <Toaster />
       </div>
     </div>

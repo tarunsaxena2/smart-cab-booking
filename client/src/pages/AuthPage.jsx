@@ -7,7 +7,6 @@ export default function AuthPage({ signup }) {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const [role, setRole] = useState("customer");
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,7 +19,7 @@ export default function AuthPage({ signup }) {
     setBusy(true); setErrors({}); setMessage("");
     try {
       if (signup) {
-        await api("/auth/register", { method: "POST", body: { ...form, role } });
+        await api("/auth/register", { method: "POST", body: form });
         navigate("/login", { state: { info: "Account ban gaya, ab login karo" } });
       } else await login(form.email, form.password);
     } catch (err) {
@@ -38,12 +37,7 @@ export default function AuthPage({ signup }) {
 
   return (
     <form key={signup ? "s" : "l"} onSubmit={submit} className="card mx-auto max-w-md space-y-3">
-      <h1 className="text-2xl font-bold">{signup ? "Signup" : "Login"}</h1>
-      <div className="flex gap-2">
-        {["customer", "driver"].map((r) => (
-          <button type="button" key={r} onClick={() => setRole(r)} className={`flex-1 rounded-xl p-2 capitalize ${role === r ? "bg-teal text-white" : "border"}`}>{r}</button>
-        ))}
-      </div>
+      <h1 className="text-2xl font-bold">{signup ? "Customer signup" : "Login"}</h1>
       {fields.map(([name, label, type]) => (
         <div key={name}>
           <input className="input" name={name} type={type} placeholder={label} aria-label={label} required />
@@ -53,6 +47,7 @@ export default function AuthPage({ signup }) {
       <p className="text-sm text-red-500">{message || state?.error}</p>
       {!message && state?.info && <p className="text-sm text-teal">{state.info}</p>}
       <button className="btn w-full" disabled={busy}>{busy ? "Wait..." : signup ? "Create account" : "Login"}</button>
+      {!signup && <Link className="block text-center text-sm underline" to="/forgot-password">Password bhool gaye?</Link>}
       <Link className="block text-center underline" to={signup ? "/login" : "/signup"}>{signup ? "Login karo" : "Naya account banao"}</Link>
     </form>
   );

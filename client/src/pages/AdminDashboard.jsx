@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api/api";
 import { useLive } from "../api/useLive";
+import AdminExtras from "../components/AdminExtras";
 import { toast } from "../components/Toast";
 
 const COLS = {
@@ -46,6 +47,7 @@ export default function AdminDashboard() {
           <div key={k} className="card"><p className="text-sm opacity-70">{k}</p><b className="text-2xl">{v}</b></div>
         ))}
       </div>
+      <AdminExtras />
       <div className="grid gap-3 lg:grid-cols-2">
         {[["rides", "Rides (7 din)", "#0f766e"], ["revenue", "Revenue ₹ (7 din)", "#d99a00"]].map(([key, title, color]) => (
           <div key={key} className="card">

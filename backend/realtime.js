@@ -48,4 +48,9 @@ async function rideChanged(booking, isNew = false) {
 const sendLocation = (rideId, point) => io?.to(`ride:${rideId}`).emit("driver:location", point);
 const kick = (userId) => io?.in(`user:${userId}`).disconnectSockets(true);
 
-module.exports = { init, rideChanged, sendLocation, kick };
+const emit = (userIds, name, data, room) => {
+  const rooms = [...userIds.filter(Boolean).map((i) => `user:${i}`), ...(room ? [room] : [])];
+  if (rooms.length) io?.to(rooms).emit(name, data);
+};
+
+module.exports = { emit, init, rideChanged, sendLocation, kick };

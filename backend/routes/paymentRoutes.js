@@ -60,9 +60,10 @@ router.post("/verify", customer, body(["orderId", "paymentId", "signature"]).isS
   const good = process.env.RAZORPAY_KEY_SECRET && signature.length === expected.length && crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
   if (!good) return fail(res, 400, "Payment verify nahi hua");
   const rows = await q(
-    `UPDATE payments p SET payment_status='Success', paid_at=CURRENT_TIMESTAMP FROM bookings b
-     WHERE b.id=p.booking_id AND b.user_id=$1 AND p.transaction_id=$2 RETURNING p.booking_id`, [req.user.id, orderId]);
+    `UPDATE payments p SET payment_status='Success', paid_at=CURRENT_TIMESTAMP, gateway_payment_id=$3 FROM bookings b
+     WHERE b.id=p.booking_id AND b.user_id=$1 AND p.transaction_id=$2 RETURNING p.booking_id, b.booking_status`, [req.user.id, orderId, paymentId]);
   if (!rows[0]) return fail(res, 404, "Payment record nahi mila");
+  if (rows[0].booking_status === "Cancelled") await require("../services/refund").refund(rows[0].booking_id);
   res.json({ success: true, message: "Payment verify ho gaya", bookingId: rows[0].booking_id });
 });
 

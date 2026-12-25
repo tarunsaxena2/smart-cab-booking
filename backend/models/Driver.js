@@ -39,7 +39,7 @@ const findDriverByUserId = async (userId) => {
 // Update Driver Details
 const updateDriver = async (driverId, licenseNumber, experience) => {
   const result = await db.query(
-    "UPDATE drivers SET license_number=$1, experience=$2 WHERE id=$3 RETURNING *",
+    "UPDATE drivers SET verified = verified AND license_number=$1, license_number=$1, experience=$2 WHERE id=$3 RETURNING *",
     [licenseNumber, experience, driverId]
   );
   return result.rows[0];

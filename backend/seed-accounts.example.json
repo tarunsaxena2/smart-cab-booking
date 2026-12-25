@@ -1,0 +1,6 @@
+[
+  { "role": "admin", "name": "Admin 1", "email": "admin1@gmail.com", "password": "change_me" },
+  { "role": "admin", "name": "Admin 2", "email": "admin2@gmail.com", "password": "change_me" },
+  { "role": "customer", "name": "Customer 1", "email": "customer1@gmail.com", "password": "change_me" },
+  { "role": "customer", "name": "Customer 2", "email": "customer2@gmail.com", "password": "change_me" }
+]

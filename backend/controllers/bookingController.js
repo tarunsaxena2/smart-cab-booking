@@ -1,7 +1,9 @@
 const M = require("../models/Booking");
 const { findDriverByUserId } = require("../models/Driver");
 const { createNotification } = require("../models/Notification");
-const { RATES, fareFor, getRoute } = require("../services/fare");
+const { getRoute } = require("../services/fare");
+const { quote } = require("../services/pricing");
+const { refund } = require("../services/refund");
 
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 const live = require("../realtime");
@@ -13,13 +15,19 @@ const notify = (b, title, message) => createNotification(b.user_id, title, messa
 
 const estimate = async (req, res) => {
   const { distanceKm, path } = await getRoute(req.body.pickup, req.body.drop);
-  const fares = Object.fromEntries(Object.keys(RATES).map((t) => [t, fareFor(t, distanceKm)]));
-  ok(res, { distanceKm, path, fares });
+  ok(res, { distanceKm, path, ...(await quote(req.user.id, distanceKm, req.body.promo, req.body.scheduledAt)) });
 };
 
 const createNewBooking = async (req, res) => {
   const { distanceKm } = await getRoute(req.body.pickup, req.body.drop); // client ke distance/fare pe bharosa nahi
-  const booking = await M.createBooking(req.user.id, { ...req.body, distanceKm, fare: fareFor(req.body.cabType, distanceKm) });
+  const { scheduledAt, cabType, quotedFare } = req.body;
+  if (scheduledAt) {
+    const mins = (new Date(scheduledAt) - Date.now()) / 60000;
+    if (mins < 15 || mins > 7 * 24 * 60) return fail(res, 400, "Schedule 15 minute se 7 din ke beech ho");
+  }
+  const price = await quote(req.user.id, distanceKm, req.body.promo, scheduledAt);
+  if (quotedFare && Number(quotedFare) !== price.fares[cabType]) return fail(res, 409, "Fare badal gaya hai, dobara estimate dekho");
+  const booking = await M.createBooking(req.user.id, { ...req.body, distanceKm, fare: price.fares[cabType], discount: price.discounts[cabType], promo: price.promo, surge: price.surge });
   if (!booking) return fail(res, 409, "Aapki ek ride pehle se chal rahi hai");
   live.rideChanged(booking, true);
   ok(res, { message: "Booking created successfully", booking }, 201);
@@ -45,10 +53,12 @@ const getRide = async (req, res) => {
 };
 
 const cancelRide = async (req, res) => {
-  const booking = await M.cancelBooking(req.params.bookingId, req.user.id);
+  const booking = await M.cancelBooking(req.params.bookingId, req.user.id, req.body.reason);
   if (!booking) return fail(res, 404, "Ye ride cancel nahi ho sakti");
+  const money = await refund(booking.id);
   live.rideChanged(booking);
-  ok(res, { message: "Ride cancel ho gayi", booking: hide(booking) });
+  const note = { Refunded: " Paisa refund ho gaya.", RefundPending: " Refund pending hai." }[money] || "";
+  ok(res, { message: "Ride cancel ho gayi." + note, booking: hide(booking) });
 };
 
 // accept, start, complete: sirf driver; customer ko notification
@@ -65,6 +75,7 @@ const driverStep = (action, title, message) => async (req, res) => {
 const accept = async (req, driver) => {
   const res = req.res;
   if (!driver.availability) return void fail(res, 409, "Pehle Online ho jao");
+  if (!driver.verified) return void fail(res, 403, "Pehle documents verify karwao");
   const booking = await M.assignDriverToBooking(req.params.bookingId, driver.id);
   if (!booking) fail(res, 409, "Ride available nahi, ya aapki ek ride chal rahi hai");
   return booking;
@@ -92,7 +103,7 @@ const complete = async (req, driver) => {
 
 const getRideRequests = async (req, res) => {
   const driver = await findDriverByUserId(req.user.id);
-  const list = driver?.availability ? await M.getPendingBookings() : [];
+  const list = driver ? await M.getPendingBookings(driver.id) : [];
   ok(res, { rideRequests: list.map(hide) });
 };
 

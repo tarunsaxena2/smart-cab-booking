@@ -21,3 +21,15 @@ export async function api(path, { method = "GET", body } = {}) {
   }
   return data;
 }
+
+// login ke saath file (PDF / document) lana
+export async function download(path, name) {
+  const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
+  if (!res.ok) throw new Error("File nahi mil payi");
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

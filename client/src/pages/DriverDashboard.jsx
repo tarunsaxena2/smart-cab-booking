@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/api";
 import { useLive } from "../api/useLive";
 import Stepper from "../components/Stepper";
+import Documents from "../components/Documents";
+import RideTools from "../components/RideTools";
 import { toast } from "../components/Toast";
 
 const run = async (path, method, body) => {
@@ -27,17 +29,20 @@ export default function DriverDashboard() {
 
   const active = data?.rides?.find((r) => ["Accepted", "Ongoing"].includes(r.booking_status));
   const activeId = active?.id;
-  // ride ke dauran location bhejo (har 5 second me max ek baar)
+  // online ya ride par ho to location bhejo (paas wali rides ke liye)
+  const share = !!(activeId || data?.driver?.availability);
   useEffect(() => {
-    if (!activeId || !navigator.geolocation) return;
-    let last = 0;
+    if (!share || !navigator.geolocation) return;
+    let spot = null;
+    const send = () => spot && api("/drivers/location", { method: "PUT", body: spot }).then(load).catch(() => {});
     const watch = navigator.geolocation.watchPosition(({ coords }) => {
-      if (Date.now() - last < 5000) return;
-      last = Date.now();
-      api("/drivers/location", { method: "PUT", body: { latitude: coords.latitude, longitude: coords.longitude } }).catch(() => {});
-    }, () => toast("Location permission do", false));
-    return () => navigator.geolocation.clearWatch(watch);
-  }, [activeId]);
+      const first = !spot;
+      spot = { latitude: coords.latitude, longitude: coords.longitude };
+      if (first) send();
+    }, () => toast("Location permission do, warna rides nahi dikhengi", false));
+    const timer = setInterval(send, activeId ? 5000 : 30000);
+    return () => { navigator.geolocation.clearWatch(watch); clearInterval(timer); };
+  }, [share, activeId, load]);
 
   const act = async (...args) => { await run(...args); load(); };
 
@@ -64,7 +69,8 @@ export default function DriverDashboard() {
         <input type="checkbox" className="h-5 w-5" checked={!!d.availability} onChange={(e) => act("/drivers/availability", "PUT", { availability: e.target.checked })} />
         {d.availability ? "Online" : "Offline"}
       </label>
-      {popup && d.availability && !active && (
+      <Documents refreshKey={d.license_number + d.verified} />
+      {popup && d.availability && !active && data.requests.length > 0 && (
         <div role="alert" className="card border-2 border-taxi">Nayi ride request aayi hai! <button className="btn ml-3" onClick={() => setPopup(false)}>OK</button></div>
       )}
       {active ? (
@@ -72,6 +78,7 @@ export default function DriverDashboard() {
           <h2 className="font-bold">Ride #{active.id} • ₹{active.estimated_fare}</h2>
           <Stepper status={active.booking_status} />
           <p>{active.pickup_location} → {active.drop_location}</p>
+          <RideTools key={active.id} rideId={active.id} />
           {active.booking_status === "Accepted" ? (
             <form className="mt-3 flex gap-2" onSubmit={(e) => act(`/bookings/${active.id}/start`, "PUT", values(e))}>
               <input className="input min-w-0" name="otp" inputMode="numeric" placeholder="Customer ka OTP" maxLength="4" required />

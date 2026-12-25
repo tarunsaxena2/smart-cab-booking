@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api } from "../api/api";
+import { api, download } from "../api/api";
 import { toast } from "../components/Toast";
 
 const loadCheckout = () => new Promise((resolve, reject) => {
@@ -69,6 +69,7 @@ export default function Pay() {
           <button className="rounded-full border px-5 py-2" disabled={busy} onClick={cash}>Cash</button>
         </div>
       )}
+      {ride.booking_status === "Completed" && <button className="btn" onClick={() => download(`/rides/${id}/receipt`, `receipt-${id}.pdf`).catch((e) => toast(e.message, false))}>⬇ PDF receipt</button>}
       <Link className="block underline" to="/customer">Dashboard</Link>
     </div>
   );

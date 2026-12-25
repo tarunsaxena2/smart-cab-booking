@@ -40,6 +40,13 @@ router.put(
   editDriverProfile
 );
 
+router.put("/availability", authMiddleware, roleMiddleware("driver"), async (req, res, next) => {
+  if (String(req.body.availability) !== "true") return next();
+  const { rows } = await require("../config/db").query("SELECT verified FROM drivers WHERE user_id=$1", [req.user.id]);
+  if (rows[0] && !rows[0].verified) return res.status(403).json({ success: false, message: "Online hone se pehle documents verify karwao" });
+  next();
+});
+
 router.put(
   "/availability",
   authMiddleware,

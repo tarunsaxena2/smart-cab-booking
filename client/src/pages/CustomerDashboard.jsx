@@ -5,6 +5,7 @@ import { useLive } from "../api/useLive";
 import DriverMap from "../components/DriverMap";
 import Stepper from "../components/Stepper";
 import ReviewPopup from "../components/ReviewPopup";
+import RideTools from "../components/RideTools";
 import { toast } from "../components/Toast";
 
 export default function CustomerDashboard() {
@@ -36,8 +37,9 @@ export default function CustomerDashboard() {
   const closeReview = () => { sessionStorage.setItem(`skip${toReview.id}`, "1"); setToReview(null); };
 
   const cancel = async (id) => {
-    if (!window.confirm("Ride cancel karni hai?")) return;
-    try { toast((await api(`/bookings/${id}/cancel`, { method: "PUT" })).message); } catch (e) { toast(e.message, false); }
+    const reason = window.prompt("Cancel karne ka reason likho");
+    if (!reason) return;
+    try { toast((await api(`/bookings/${id}/cancel`, { method: "PUT", body: { reason } })).message); } catch (e) { toast(e.message, false); }
     load();
   };
 
@@ -65,6 +67,8 @@ export default function CustomerDashboard() {
           {a.booking_status !== "Pending" && a.pickup_latitude && (
             <DriverMap pickup={[+a.pickup_latitude, +a.pickup_longitude]} driver={spot || (a.driver_lat ? [+a.driver_lat, +a.driver_lng] : null)} />
           )}
+          {a.scheduled_at && <p>🗓️ Scheduled: {new Date(a.scheduled_at).toLocaleString()}</p>}
+          {["Accepted", "Ongoing"].includes(a.booking_status) && <RideTools key={a.id} rideId={a.id} />}
           <Link className="mr-4 underline" to={`/customer/pay/${a.id}`}>Payment</Link>
           {["Pending", "Accepted"].includes(a.booking_status) && <button onClick={() => cancel(a.id)} className="mt-2 rounded-full bg-red-600 px-4 py-2 text-white">Cancel ride</button>}
         </div>

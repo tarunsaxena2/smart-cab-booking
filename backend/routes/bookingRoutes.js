@@ -18,14 +18,14 @@ const driver = [auth, role("driver")];
 router.post("/estimate", customer, points, validate, c.estimate);
 router.post("/", customer, points,
   body(["pickupLocation", "dropLocation"]).trim().notEmpty().withMessage("Address required"),
-  body("cabType").isIn(["Mini", "Sedan", "SUV"]).withMessage("Cab type chuno"), validate, c.createNewBooking);
+  body("scheduledAt").optional({ values: "falsy" }).isISO8601(), body("cabType").isIn(["Mini", "Sedan", "SUV"]).withMessage("Cab type chuno"), validate, c.createNewBooking);
 router.get("/my", customer, query("page").optional().isInt({ min: 1 }), query("limit").optional().isInt({ min: 1, max: 50 }),
   query("status").optional({ values: "falsy" }).isIn(STATUS), validate, c.getMyBookings);
 router.get("/stats", customer, c.getStats);
 router.get("/requests", driver, c.getRideRequests);
 router.get("/driver/my", driver, c.getMyRides);
 router.get("/:bookingId", auth, id, c.getRide);
-router.put("/:bookingId/cancel", customer, id, c.cancelRide);
+router.put("/:bookingId/cancel", customer, id, body("reason").trim().isLength({ min: 3, max: 200 }).withMessage("Cancel ka reason likho"), validate, c.cancelRide);
 router.put("/:bookingId/accept", driver, id, c.acceptRide);
 router.put("/:bookingId/start", driver, id, c.startRide);
 router.put("/:bookingId/complete", driver, id, c.finishRide);

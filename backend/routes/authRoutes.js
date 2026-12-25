@@ -12,7 +12,7 @@ const router = express.Router();
 router.post(
   "/register",
   [
-    body("role").optional({ values: "falsy" }).isIn(["customer", "driver"]).withMessage("Invalid role"),
+    body("role").optional({ values: "falsy" }).isIn(["customer"]).withMessage("Invalid role"),
     body("name").notEmpty().withMessage("Name is required"),
     body("email").isEmail().withMessage("Please include a valid email"),
     body("phone").notEmpty().withMessage("Phone number is required"),

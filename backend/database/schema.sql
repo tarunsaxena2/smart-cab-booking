@@ -100,3 +100,33 @@ CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_driver ON bookings(driver_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(booking_status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_booking ON reviews(booking_id);
+
+-- Ek baar chalao; purana data delete nahi hota
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_type WHERE typname='payment_status') THEN
+    ALTER TYPE payment_status ADD VALUE IF NOT EXISTS 'Refunded';
+    ALTER TYPE payment_status ADD VALUE IF NOT EXISTS 'RefundPending';
+  END IF;
+END $$;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS cancel_reason VARCHAR(200);
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS share_token VARCHAR(64);
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS promo_code VARCHAR(20);
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS discount DECIMAL(10,2) DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS surge DECIMAL(3,2) DEFAULT 1;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS gateway_payment_id VARCHAR(100);
+-- purane drivers verified rahenge, naye ko approval chahiye
+ALTER TABLE drivers ADD COLUMN IF NOT EXISTS verified BOOLEAN DEFAULT TRUE;
+ALTER TABLE drivers ALTER COLUMN verified SET DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS promos (id SERIAL PRIMARY KEY, code VARCHAR(20) UNIQUE NOT NULL, percent INT NOT NULL CHECK (percent BETWEEN 1 AND 90), max_discount INT NOT NULL CHECK (max_discount > 0), active BOOLEAN DEFAULT TRUE);
+CREATE TABLE IF NOT EXISTS documents (id SERIAL PRIMARY KEY, driver_id INT REFERENCES drivers(id) ON DELETE CASCADE, kind VARCHAR(10) NOT NULL, mime VARCHAR(30) NOT NULL, data BYTEA NOT NULL, status VARCHAR(10) DEFAULT 'Pending', UNIQUE (driver_id, kind));
+CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, booking_id INT REFERENCES bookings(id) ON DELETE CASCADE, sender_id INT REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(500) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS sos_alerts (id SERIAL PRIMARY KEY, booking_id INT REFERENCES bookings(id) ON DELETE CASCADE, user_id INT REFERENCES users(id) ON DELETE CASCADE, resolved BOOLEAN DEFAULT FALSE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+
+-- features.sql ke baad ek baar chalao
+CREATE TABLE IF NOT EXISTS password_resets (user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, token_hash VARCHAR(64) NOT NULL, expires_at TIMESTAMPTZ NOT NULL);
+CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, message VARCHAR(500) NOT NULL, target_role VARCHAR(10) NOT NULL, expires_at TIMESTAMPTZ NOT NULL, pdf BYTEA, pdf_name VARCHAR(120), created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS complaints (id SERIAL PRIMARY KEY, booking_id INT REFERENCES bookings(id) ON DELETE CASCADE, user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  driver_id INT REFERENCES drivers(id) ON DELETE SET NULL, subject VARCHAR(100) NOT NULL, description VARCHAR(1000) NOT NULL, status VARCHAR(40) NOT NULL DEFAULT 'Pending', created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS complaint_history (id SERIAL PRIMARY KEY, complaint_id INT REFERENCES complaints(id) ON DELETE CASCADE, action VARCHAR(60) NOT NULL, performed_by VARCHAR(100), remarks VARCHAR(1000), created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS attendance (id SERIAL PRIMARY KEY, driver_id INT REFERENCES drivers(id) ON DELETE CASCADE, day DATE NOT NULL, check_in TIMESTAMPTZ, status VARCHAR(10) NOT NULL, photo BYTEA, mime VARCHAR(20), UNIQUE (driver_id, day));

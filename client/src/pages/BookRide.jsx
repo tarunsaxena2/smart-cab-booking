@@ -18,6 +18,10 @@ export default function BookRide() {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const [promo, setPromo] = useState("");
+  const [applied, setApplied] = useState("");
+  const [when, setWhen] = useState("");
+  const scheduledAt = when ? new Date(when).toISOString() : undefined;
 
   useEffect(() => {
     map.current = L.map(box.current).setView([27.1767, 78.0081], 12);
@@ -34,17 +38,17 @@ export default function BookRide() {
     if (marks.length === 1) map.current.setView(point[marks[0]], 14);
     setQuote(null); setConfirm(false);
     if (marks.length === 2) {
-      api("/bookings/estimate", { method: "POST", body: point })
+      api("/bookings/estimate", { method: "POST", body: { ...point, promo: applied, scheduledAt } })
         .then((d) => {
           if (stale) return;
           setQuote(d);
           const line = L.polyline(d.path, { color: "#241247", weight: 5 }).addTo(layer.current);
           map.current.fitBounds(line.getBounds(), { padding: [30, 30] });
         })
-        .catch((e) => !stale && toast(e.message, false));
+        .catch((e) => { if (stale) return; toast(e.message, false); if (applied) setApplied(""); });
     }
     return () => { stale = true; };
-  }, [point]);
+  }, [point, applied, when]);
 
   const pick = (key, lat, lng, name) => {
     setText((t) => ({ ...t, [key]: name }));
@@ -69,12 +73,14 @@ export default function BookRide() {
   const book = async () => {
     setBusy(true);
     try {
-      const d = await api("/bookings", { method: "POST", body: { pickup: point.pickup, drop: point.drop, pickupLocation: text.pickup, dropLocation: text.drop, cabType: cab } });
+      const d = await api("/bookings", { method: "POST", body: { pickup: point.pickup, drop: point.drop, pickupLocation: text.pickup, dropLocation: text.drop, cabType: cab, promo: applied, scheduledAt, quotedFare: quote.fares[cab] } });
       toast("Ride book ho gayi");
       navigate(`/customer/pay/${d.booking.id}`);
     } catch (e) {
       toast(e.message, false);
       setBusy(false);
+      setConfirm(false);
+      setPoint((p) => ({ ...p }));
     }
   };
 
@@ -103,6 +109,15 @@ export default function BookRide() {
             </button>
           ))}
         </div>
+        <div className="flex gap-2">
+          <input className="input min-w-0" aria-label="Promo code" placeholder="Promo code" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} />
+          <button type="button" className="btn" onClick={() => setApplied(promo.trim())}>Apply</button>
+        </div>
+        <label className="block text-sm">Baad ke liye schedule (optional)
+          <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+        </label>
+        {quote?.surge > 1 && <p className="font-bold text-amber-600">⚡ Zyada demand: fare {quote.surge}x</p>}
+        {quote?.discounts?.[cab] > 0 && <p className="text-teal">{quote.promo}: ₹{quote.discounts[cab]} ki bachat</p>}
         {quote && <p>{quote.distanceKm} km • Fare <b>₹{quote.fares[cab]}</b></p>}
         {!confirm ? (
           <button className="btn w-full" disabled={!quote} onClick={() => setConfirm(true)}>Aage badho</button>

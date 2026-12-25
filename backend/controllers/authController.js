@@ -129,7 +129,7 @@ const loginUser = async (req, res) => {
 
 const getProfile = async (req, res) => {
   try {
-    const user = await findUserByEmail(req.user.email);
+    const { rows: [user] } = await require("../config/db").query("SELECT * FROM users WHERE id=$1", [req.user.id]);
 
     if (!user) {
       return res.status(401).json({ success: false, message: "User not found" });

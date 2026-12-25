@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" font-family="Segoe UI, Arial, sans-serif">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241247"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs>
+<rect width="1200" height="320" rx="24" fill="url(#g)"/>
+<circle cx="1080" cy="40" r="150" fill="#ffc933" opacity=".12"/><circle cx="120" cy="300" r="120" fill="#5eead4" opacity=".12"/>
+<text x="600" y="128" text-anchor="middle" font-size="68" font-weight="700" fill="#ffc933">Smart Cab Booking</text>
+<text x="600" y="176" text-anchor="middle" font-size="26" fill="#ffffff">Live tracking · OTP-verified rides · Three role-based dashboards</text>
+<path d="M150 262 C 320 190, 470 300, 640 244 S 930 200, 1050 250" fill="none" stroke="#ffc933" stroke-width="5" stroke-dasharray="14 12" stroke-linecap="round"/>
+<circle cx="150" cy="262" r="13" fill="#5eead4"/><circle cx="1050" cy="250" r="13" fill="#ff6b6b"/>
+</svg>
