@@ -67,6 +67,25 @@ router.post("/verify", customer, body(["orderId", "paymentId", "signature"]).isS
   res.json({ success: true, message: "Payment verify ho gaya", bookingId: rows[0].booking_id });
 });
 
+// har role ko sirf apne hisse ke payments
+router.get("/", auth, async (req, res) => {
+  const where = { admin: "$1::int IS NOT NULL", customer: "b.user_id=$1", driver: "d.user_id=$1" }[req.user.role];
+  if (!where) return fail(res, 403, "Allowed nahi");
+  const from = `FROM payments p JOIN bookings b ON b.id=p.booking_id LEFT JOIN users u ON u.id=b.user_id
+    LEFT JOIN drivers d ON d.id=b.driver_id LEFT JOIN users du ON du.id=d.user_id WHERE ${where}`;
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const status = String(req.query.status || "");
+  const filter = `${from} AND ($2='' OR p.payment_status::text=$2)`;
+  const payments = await q(`SELECT p.id, p.booking_id, p.amount, p.payment_method, p.payment_status, b.pickup_location, b.drop_location,
+    u.name AS customer, du.name AS driver ${filter} ORDER BY p.id DESC LIMIT 10 OFFSET $3`, [req.user.id, status, (page - 1) * 10]);
+  const [{ count }] = await q(`SELECT COUNT(*)::int AS count ${filter}`, [req.user.id, status]);
+  const [totals] = await q(`SELECT
+    COALESCE(SUM(p.amount) FILTER (WHERE p.payment_status::text='Success'),0)::float AS paid,
+    COALESCE(SUM(p.amount) FILTER (WHERE p.payment_status::text='Pending'),0)::float AS pending,
+    COALESCE(SUM(p.amount) FILTER (WHERE p.payment_status::text='Refunded'),0)::float AS refunded ${from}`, [req.user.id]);
+  res.json({ success: true, payments, totals, page, pages: Math.max(1, Math.ceil(count / 10)) });
+});
+
 router.get("/:bookingId", auth, param("bookingId").isInt(), validate, async (req, res) => {
   const [b] = await q("SELECT user_id FROM bookings WHERE id=$1", [req.params.bookingId]);
   if (!b || (req.user.role !== "admin" && b.user_id !== req.user.id)) return fail(res, 404, "Booking not found");

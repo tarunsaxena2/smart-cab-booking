@@ -51,7 +51,7 @@ export default function CustomerDashboard() {
     <div className="space-y-4">
       {toReview && <ReviewPopup ride={toReview} onDone={closeReview} />}
       {error && <p className="text-red-500">{error}</p>}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="stats grid grid-cols-2 gap-3 md:grid-cols-4">
         {[["Total rides", stats.total], ["Completed", stats.completed], ["Active", a ? 1 : 0], ["Kharch", `₹${stats.spent}`]].map(([k, v]) => (
           <div key={k} className="card"><p className="text-sm opacity-70">{k}</p><b className="text-2xl">{v}</b></div>
         ))}

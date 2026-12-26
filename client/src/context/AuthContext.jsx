@@ -25,8 +25,9 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("logout", logout);
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (email, password, role) => {
     const d = await api("/auth/login", { method: "POST", body: { email, password } });
+    if (role && d.user.role !== role) throw new Error(`Ye ${d.user.role} account hai, upar "${d.user.role}" tab chuno`);
     localStorage.setItem("token", d.token);
     setError("");
     setUser(d.user);

@@ -7,3 +7,44 @@
   .card { @apply rounded-2xl bg-white p-6 shadow-lg dark:bg-slate-800; }
 }
 .leaflet-control-attribution a { text-decoration: underline; }
+
+/* ---- advanced look ---- */
+.app-bg { background: radial-gradient(1000px 500px at 100% 0, #ffc93326, transparent 60%), radial-gradient(900px 600px at 0 100%, #14b8a626, transparent 60%), #f4f2fb; }
+.dark .app-bg { background: radial-gradient(900px 500px at 100% 0, #6d28d940, transparent 60%), radial-gradient(900px 600px at 0 100%, #0f766e40, transparent 60%), #0f0a1f; }
+.topbar { position: sticky; top: 0; z-index: 1200; background: linear-gradient(110deg, #241247, #3b1d70 55%, #0f766e); box-shadow: 0 8px 24px #24124740; }
+.side a { font-weight: 600; transition: transform .2s, background .2s; }
+.side a:hover { transform: translateX(4px); background: #0f766e1f; }
+.side a[aria-current="page"] { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; box-shadow: 0 8px 18px #0f766e55; }
+.card { position: relative; border: 1px solid #ffffffb3; box-shadow: 0 10px 30px #2412471a; transition: transform .2s, box-shadow .2s; animation: rise .35s ease both; }
+.dark .card { border-color: #ffffff14; }
+.card:hover { box-shadow: 0 16px 40px #2412472b; }
+.stats > .card { overflow: hidden; border: 0; color: #fff; background: linear-gradient(135deg, #3b1d70, #6d28d9); }
+.stats > .card:nth-child(4n+2) { background: linear-gradient(135deg, #0f766e, #0e7490); }
+.stats > .card:nth-child(4n+3) { background: linear-gradient(135deg, #9a3412, #c2410c); }
+.stats > .card:nth-child(4n+4) { background: linear-gradient(135deg, #9d174d, #be123c); }
+.stats > .card:hover { transform: translateY(-4px); }
+.stats > .card::after { content: ""; position: absolute; right: -24px; bottom: -34px; width: 100px; height: 100px; border-radius: 50%; background: #ffffff1f; }
+.stats > .card p { opacity: .95; }
+.btn { background: linear-gradient(135deg, #ffd65a, #ffab2e); box-shadow: 0 6px 16px #ffab2e55; transition: transform .15s, box-shadow .15s; }
+.btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 22px #ffab2e77; }
+.input:focus { outline: 3px solid #14b8a655; border-color: #0f766e; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+
+/* ---- photo backgrounds, har scene ka apna rang ---- */
+[data-scene] { --a: #0f766e; --b: #14b8a6; }
+[data-scene="driver"] { --a: #4c1d95; --b: #be185d; }
+[data-scene="admin"] { --a: #14532d; --b: #15803d; }
+[data-scene="pages"] { --a: #92400e; --b: #b45309; }
+[data-scene="login"], [data-scene="home"] { --a: #9a3412; --b: #c2410c; }
+.app-bg, .dark .app-bg { background: #0b1020; isolation: isolate; }
+.app-bg::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(160deg, #0b1020b8, #0b102080 45%, #0b1020d0), var(--bg) center / cover no-repeat; }
+.app-bg .topbar { background: #0b1020b3; backdrop-filter: blur(14px); border-bottom: 3px solid var(--b); }
+.app-bg :not(.stats) > .card { background: #fffffff0; backdrop-filter: blur(12px); }
+.app-bg .stats > .card:nth-child(4n+1) { background: linear-gradient(135deg, #3b1d70, #6d28d9); }
+.dark .app-bg :not(.stats) > .card { background: #111827e0; }
+.app-bg .side { align-self: flex-start; margin: 1rem 0 1rem 1rem; border-radius: 1.25rem; background: #0b1020a6; backdrop-filter: blur(12px); color: #fff; }
+.app-bg .side a:hover { background: #ffffff24; }
+.app-bg .side a[aria-current="page"] { background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 8px 20px #0006; }
+.app-bg main > label.card { display: flex; }
+@media (max-width: 767px) { .app-bg .side { margin: .5rem; align-self: stretch; } }

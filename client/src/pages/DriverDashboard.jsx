@@ -60,7 +60,7 @@ export default function DriverDashboard() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="stats grid grid-cols-2 gap-3 md:grid-cols-4">
         {[["Aaj ki kamai", `₹${data.earnings.today}`], ["Total kamai", `₹${data.earnings.total}`], ["Total rides", data.earnings.totalRides], ["Rating", d.rating]].map(([k, v]) => (
           <div key={k} className="card"><p className="text-sm opacity-70">{k}</p><b className="text-xl">{v}</b></div>
         ))}

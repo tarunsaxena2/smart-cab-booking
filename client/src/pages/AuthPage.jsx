@@ -7,6 +7,7 @@ export default function AuthPage({ signup }) {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const { state } = useLocation();
+  const [role, setRole] = useState("customer");
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +22,7 @@ export default function AuthPage({ signup }) {
       if (signup) {
         await api("/auth/register", { method: "POST", body: form });
         navigate("/login", { state: { info: "Account ban gaya, ab login karo" } });
-      } else await login(form.email, form.password);
+      } else await login(form.email, form.password, role);
     } catch (err) {
       setErrors(err.fields || {});
       setMessage(err.message);
@@ -37,7 +38,17 @@ export default function AuthPage({ signup }) {
 
   return (
     <form key={signup ? "s" : "l"} onSubmit={submit} className="card mx-auto max-w-md space-y-3">
-      <h1 className="text-2xl font-bold">{signup ? "Customer signup" : "Login"}</h1>
+      <h1 className="text-2xl font-bold">{signup ? "Customer signup" : `${role[0].toUpperCase()}${role.slice(1)} login`}</h1>
+      {!signup && (
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Role">
+          {[["customer", "🧍"], ["driver", "🚖"], ["admin", "🛡️"]].map(([r, icon]) => (
+            <button type="button" key={r} aria-pressed={role === r} onClick={() => { setRole(r); setMessage(""); }}
+              className={`rounded-2xl border-2 p-3 capitalize transition ${role === r ? "border-teal bg-teal text-white shadow-lg" : "border-slate-200 hover:border-teal dark:border-slate-600"}`}>
+              <span className="block text-2xl">{icon}</span>{r}
+            </button>
+          ))}
+        </div>
+      )}
       {fields.map(([name, label, type]) => (
         <div key={name}>
           <input className="input" name={name} type={type} placeholder={label} aria-label={label} required />
@@ -48,7 +59,9 @@ export default function AuthPage({ signup }) {
       {!message && state?.info && <p className="text-sm text-teal">{state.info}</p>}
       <button className="btn w-full" disabled={busy}>{busy ? "Wait..." : signup ? "Create account" : "Login"}</button>
       {!signup && <Link className="block text-center text-sm underline" to="/forgot-password">Password bhool gaye?</Link>}
-      <Link className="block text-center underline" to={signup ? "/login" : "/signup"}>{signup ? "Login karo" : "Naya account banao"}</Link>
+      {signup || role === "customer"
+        ? <Link className="block text-center underline" to={signup ? "/login" : "/signup"}>{signup ? "Login karo" : "Naya account banao"}</Link>
+        : <p className="text-center text-sm opacity-70">{role === "driver" ? "Driver" : "Admin"} account admin banata hai.</p>}
     </form>
   );
 }

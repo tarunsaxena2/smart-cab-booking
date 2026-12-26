@@ -44,7 +44,6 @@ app.use("/api/drivers", driverRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/notifications", notificationRoutes);
-app.use("/api/admin/accounts", require("./routes/accountRoutes"));
 app.use("/api/admin", adminRoutes);
 app.use("/api/vehicles", require("./routes/vehicleRoutes"));
 app.use("/api", require("./routes/featureRoutes"));

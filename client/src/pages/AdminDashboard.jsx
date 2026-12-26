@@ -42,7 +42,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="stats grid grid-cols-2 gap-3 md:grid-cols-3">
         {[["Customers", d.totalUsers], ["Drivers", d.totalDrivers], ["Rides", d.totalBookings], ["Completed", d.completedRides], ["Pending", d.pendingRides], ["Revenue", `₹${d.totalRevenue}`]].map(([k, v]) => (
           <div key={k} className="card"><p className="text-sm opacity-70">{k}</p><b className="text-2xl">{v}</b></div>
         ))}
