@@ -23,6 +23,7 @@ async function ride(req, res) {
   if (!b || ![b.user_id, b.driver_user_id].includes(req.user.id)) return void fail(res, 404, "Ride not found");
   return b;
 }
+const chatLimit = require("express-rate-limit")({ windowMs: 60000, limit: 20, keyGenerator: (req) => `user-${req.user.id}`, message: { success: false, message: "Bahut jaldi message bhej rahe ho" } });
 const active = (b) => ["Accepted", "Ongoing"].includes(b.booking_status);
 
 // ---- chat ----
@@ -30,7 +31,7 @@ router.get("/rides/:id/messages", auth, id, async (req, res) => {
   if (!(await ride(req, res))) return;
   ok(res, { messages: await q("SELECT id, sender_id, body FROM messages WHERE booking_id=$1 ORDER BY id DESC LIMIT 50", [req.params.id]).then((r) => r.reverse()) });
 });
-router.post("/rides/:id/messages", auth, id, body("text").isString().trim().isLength({ min: 1, max: 500 }).withMessage("Message 1-500 characters"), validate, async (req, res) => {
+router.post("/rides/:id/messages", auth, chatLimit, id, body("text").isString().trim().isLength({ min: 1, max: 500 }).withMessage("Message 1-500 characters"), validate, async (req, res) => {
   const b = await ride(req, res);
   if (!b) return;
   if (!active(b)) return fail(res, 409, "Chat sirf chalu ride me");
@@ -44,7 +45,8 @@ router.post("/rides/:id/sos", auth, id, async (req, res) => {
   const b = await ride(req, res);
   if (!b) return;
   if (!active(b)) return fail(res, 409, "SOS sirf chalu ride me");
-  await q("INSERT INTO sos_alerts (booking_id, user_id) VALUES ($1,$2)", [b.id, req.user.id]);
+  const fresh = await q("INSERT INTO sos_alerts (booking_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING id", [b.id, req.user.id]);
+  if (!fresh.length) return ok(res, { message: "Alert pehle hi admin ko ja chuka hai. Khatre me ho to 112 par call karo." });
   await q("INSERT INTO notifications (user_id, title, message) SELECT id, 'SOS alert', $1 FROM users WHERE role='admin'", [`Ride #${b.id} par SOS`]);
   live.emit([], "ride:changed", { id: b.id }, "admin");
   ok(res, { message: "Admin ko alert bhej diya. Khatre me ho to 112 par call karo." });
@@ -103,6 +105,7 @@ router.post("/drivers/documents", driver, body("kind").isIn(["license", "rc"]), 
 // ---- admin ----
 router.get("/admin/extras", admin, async (req, res) => ok(res, {
   documents: await q(`SELECT x.id, x.driver_id, x.kind, x.status, u.name, d.license_number FROM documents x JOIN drivers d ON d.id=x.driver_id JOIN users u ON u.id=d.user_id WHERE x.status='Pending' ORDER BY x.driver_id`),
+  vehicles: await q(`SELECT v.id, v.vehicle_type, v.vehicle_name, v.vehicle_number, u.name FROM vehicles v JOIN drivers d ON d.id=v.driver_id JOIN users u ON u.id=d.user_id WHERE NOT v.approved AND v.is_active IS NOT FALSE ORDER BY v.id`),
   promos: await q("SELECT * FROM promos ORDER BY id DESC"),
   alerts: await q(`SELECT s.id, s.booking_id, u.name, u.phone FROM sos_alerts s JOIN users u ON u.id=s.user_id WHERE NOT s.resolved ORDER BY s.id DESC`),
 }));
@@ -118,6 +121,13 @@ router.put("/admin/drivers/:id/verify", admin, id, body("approve").isBoolean(), 
   if (!d) return fail(res, 404, "Driver nahi mila");
   await q("INSERT INTO notifications (user_id, title, message) VALUES ($1,'Verification',$2)", [d.user_id, d.verified ? "Aap verified ho gaye" : "Dono documents (license aur RC) approve hone zaroori hain"]);
   ok(res, { message: d.verified ? "Driver verified" : approve ? "Approve hua, dusra document baaki hai" : "Reject ho gaya" });
+});
+router.put("/admin/vehicles/:id", admin, id, body("approve").isBoolean(), validate, async (req, res) => {
+  const approve = req.body.approve === true;
+  const [v] = await q("UPDATE vehicles SET approved=$2, is_active=$2 WHERE id=$1 RETURNING driver_id", [req.params.id, approve]);
+  if (!v) return fail(res, 404, "Gaadi nahi mili");
+  await q("INSERT INTO notifications (user_id, title, message) SELECT user_id, 'Gaadi', $2 FROM drivers WHERE id=$1", [v.driver_id, approve ? "Gaadi approve ho gayi" : "Gaadi reject ho gayi"]);
+  ok(res, { message: approve ? "Gaadi approve" : "Gaadi reject" });
 });
 router.post("/admin/promos", admin, body("code").trim().isAlphanumeric().isLength({ min: 3, max: 20 }).withMessage("Code 3-20 letters/numbers"),
   body("percent").isInt({ min: 1, max: 90 }).withMessage("Percent 1-90"), body("maxDiscount").isInt({ min: 1 }).withMessage("Max discount likho"), validate, async (req, res) => {

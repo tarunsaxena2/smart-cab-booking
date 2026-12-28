@@ -115,7 +115,7 @@ export default function DriverDashboard() {
         {profileForm}
         <form className="card space-y-3" onSubmit={(e) => { const form = e.target; run("/vehicles", "POST", values(e)).then((ok) => { if (ok) { form.reset(); load(); } }); }}>
           <h2 className="font-bold">Vehicle</h2>
-          {data.vehicles.map((v) => <p key={v.id} className="text-sm">{v.vehicle_type} • {v.vehicle_name} • {v.vehicle_number}</p>)}
+          {data.vehicles.map((v) => <p key={v.id} className="text-sm">{v.vehicle_type} • {v.vehicle_name} • {v.vehicle_number} • {v.approved ? "✅ Approved" : v.is_active === false ? "Rejected" : "Admin approval baaki"}</p>)}
           <select className="input" name="vehicleType" aria-label="Vehicle type"><option>Mini</option><option>Sedan</option><option>SUV</option></select>
           <input className="input" name="vehicleName" placeholder="Gaadi ka naam" required />
           <input className="input" name="vehicleNumber" placeholder="Gaadi number" required />

@@ -12,38 +12,39 @@ const q = async (sql, p) => (await db.query(sql, p)).rows;
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 const bookingRule = [body("bookingId").isInt({ min: 1 }).withMessage("Invalid booking id"), validate];
 
-// apni, bina cancel wali, bina paid booking; amount database se
-async function payable(req, res) {
-  const [booking] = await q("SELECT id, estimated_fare FROM bookings WHERE id=$1 AND user_id=$2 AND booking_status<>'Cancelled'", [req.body.bookingId, req.user.id]);
-  if (!booking) return void fail(res, 404, "Booking not found");
-  const [payment] = await q("SELECT * FROM payments WHERE booking_id=$1 ORDER BY id DESC LIMIT 1", [booking.id]);
-  if (payment?.payment_status === "Success") return void fail(res, 400, "Payment pehle hi ho chuka hai");
-  return { booking, payment };
-}
-
-const save = (found, method, txn) => found.payment
-  ? q("UPDATE payments SET payment_method=$2, transaction_id=$3, payment_status='Pending', paid_at=NULL WHERE id=$1", [found.payment.id, method, txn])
-  : q("INSERT INTO payments (booking_id, amount, payment_method, payment_status, transaction_id) VALUES ($1,$2,$3,'Pending',$4)", [found.booking.id, found.booking.estimated_fare, method, txn]);
-
+// booking row lock: do request ek saath aayen to bhi ek hi order aur ek hi payment row bane
 router.post("/order", customer, bookingRule, async (req, res) => {
   const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!key?.startsWith("rzp_test_") || !secret) return fail(res, 503, "Razorpay test keys .env me set nahi hain");
-  const found = await payable(req, res);
-  if (!found) return;
-  const amount = Math.round(Number(found.booking.estimated_fare) * 100);
-  let orderId = found.payment?.payment_method === "razorpay" ? found.payment.transaction_id : null;
-  if (!orderId) {
-    const r = await fetch(`${process.env.RAZORPAY_API || "https://api.razorpay.com"}/v1/orders`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + Buffer.from(`${key}:${secret}`).toString("base64") },
-      body: JSON.stringify({ amount, currency: "INR", receipt: `booking_${found.booking.id}` }),
-    });
-    const order = await r.json();
-    if (!r.ok) return fail(res, 502, "Razorpay order nahi ban paya, keys check karo");
-    orderId = order.id;
-    await save(found, "razorpay", orderId);
+  const client = await db.connect();
+  const run = async (sql, p) => (await client.query(sql, p)).rows;
+  try {
+    await client.query("BEGIN");
+    const [booking] = await run("SELECT id, estimated_fare FROM bookings WHERE id=$1 AND user_id=$2 AND booking_status<>'Cancelled' FOR UPDATE", [req.body.bookingId, req.user.id]);
+    if (!booking) return fail(res, 404, "Booking not found");
+    const [payment] = await run("SELECT * FROM payments WHERE booking_id=$1 ORDER BY id DESC LIMIT 1", [booking.id]);
+    if (payment?.payment_status === "Success") return fail(res, 400, "Payment pehle hi ho chuka hai");
+    const amount = Math.round(Number(booking.estimated_fare) * 100);
+    let orderId = payment?.payment_method === "razorpay" ? payment.transaction_id : null;
+    if (!orderId) {
+      const r = await fetch(`${process.env.RAZORPAY_API || "https://api.razorpay.com"}/v1/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Basic " + Buffer.from(`${key}:${secret}`).toString("base64") },
+        body: JSON.stringify({ amount, currency: "INR", receipt: `booking_${booking.id}` }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const order = await r.json();
+      if (!r.ok) return fail(res, 502, "Razorpay order nahi ban paya, keys check karo");
+      orderId = order.id;
+      if (payment) await run("UPDATE payments SET payment_method='razorpay', transaction_id=$2, payment_status='Pending', paid_at=NULL WHERE id=$1", [payment.id, orderId]);
+      else await run("INSERT INTO payments (booking_id, amount, payment_method, payment_status, transaction_id) VALUES ($1,$2,'razorpay','Pending',$3)", [booking.id, booking.estimated_fare, orderId]);
+    }
+    await client.query("COMMIT");
+    res.json({ success: true, key, orderId, amount });
+  } finally {
+    await client.query("ROLLBACK").catch(() => {}); // COMMIT ke baad ye kuch nahi karta
+    client.release();
   }
-  res.json({ success: true, key, orderId, amount });
 });
 
 // signature sahi ho tabhi paid

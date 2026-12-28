@@ -38,6 +38,16 @@ export default function AdminExtras() {
         })}
       </div>
       <div className="card">
+        <h2 className="font-bold">Gaadi approval</h2>
+        {!data.vehicles.length && <p className="text-sm">Koi gaadi pending nahi.</p>}
+        {data.vehicles.map((v) => (
+          <p key={v.id} className="border-b py-2">{v.name} • {v.vehicle_type} • {v.vehicle_name} • {v.vehicle_number}
+            <button className="btn ml-3 mr-2" onClick={() => act(`/admin/vehicles/${v.id}`, "PUT", { approve: true })}>Approve</button>
+            <button className="underline" onClick={() => act(`/admin/vehicles/${v.id}`, "PUT", { approve: false })}>Reject</button>
+          </p>
+        ))}
+      </div>
+      <div className="card">
         <h2 className="font-bold">Promo codes</h2>
         <form className="my-2 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act("/admin/promos", "POST", Object.fromEntries(new FormData(e.target))); e.target.reset(); }}>
           <input className="input !w-32" name="code" placeholder="CODE" aria-label="Code" required />

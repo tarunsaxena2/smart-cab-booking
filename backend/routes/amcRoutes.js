@@ -26,7 +26,7 @@ async function sendReset(email, link) {
     return mail.sendMail({ from: process.env.SMTP_USER, to: email, subject: "Smart Cab password reset", text: `Ye link 15 minute tak chalega:\n${link}` });
   }
   // local testing ke liye; production me link kabhi log nahi hota
-  if (process.env.NODE_ENV !== "production") console.log("Password reset link:", link);
+  if (/^https?:\/\/localhost/.test(link)) console.log("Password reset link:", link);
 }
 
 router.post("/password/forgot", limit, body("email").isEmail().withMessage("Sahi email likho"), validate, async (req, res) => {

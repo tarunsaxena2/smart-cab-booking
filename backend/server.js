@@ -29,6 +29,8 @@ app.use(["/api/announcements", "/api/attendance"], express.json({ limit: "3mb" }
 app.use(express.json());
 const rateLimit = require("express-rate-limit");
 app.use(["/api/auth/login", "/api/auth/register", "/api/auth/password", "/api/auth/activate"], rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, message: { success: false, message: "Bahut koshish ho gayi, 15 minute baad try karo" } }));
+// successful signup bhi gine jate hain, taaki bot fake accounts na bana sake
+app.use("/api/auth/register", rateLimit({ windowMs: 60 * 60 * 1000, limit: Number(process.env.SIGNUP_LIMIT) || 5, message: { success: false, message: "Is network se bahut signup ho gaye, ek ghante baad try karo" } }));
 app.get("/api/fare", rateLimit({ windowMs: 60000, limit: 60 }), (req, res) => {
   const km = Number(req.query.km);
   if (!(km > 0 && km <= 2000)) return res.status(400).json({ success: false, message: "Distance 1 se 2000 km ke beech ho" });
@@ -60,6 +62,8 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
 const { expirePending } = require("./services/rides");
+const { retryRefunds } = require("./services/refund");
+setInterval(() => retryRefunds().catch((e) => console.error("Refund retry:", e.message)), 10 * 60 * 1000).unref();
 setInterval(() => expirePending().catch((e) => console.error("Expiry:", e.message)), 60000).unref();
 
 server.listen(PORT, () => {

@@ -9,7 +9,7 @@ const WITH_DRIVER = `SELECT b.*, u.name AS driver_name, u.phone AS driver_phone,
 
 // ek customer ki ek hi active ride: lock ke andar check + insert
 const NEAR = `EXISTS (SELECT 1 FROM drivers d WHERE d.id=$1 AND d.verified AND d.availability
-  AND EXISTS (SELECT 1 FROM vehicles v WHERE v.driver_id=d.id AND v.is_active IS NOT FALSE AND lower(v.vehicle_type)=lower(b.cab_type))
+  AND EXISTS (SELECT 1 FROM vehicles v WHERE v.driver_id=d.id AND v.is_active IS NOT FALSE AND v.approved AND lower(v.vehicle_type)=lower(b.cab_type))
   AND (b.scheduled_at IS NULL OR b.scheduled_at <= now() + interval '30 minutes')
   AND (b.pickup_latitude IS NULL
     OR now() - COALESCE(b.scheduled_at - interval '30 minutes', b.booking_time::timestamptz) > interval '3 minutes'
@@ -26,6 +26,15 @@ const createBooking = async (userId, b) => {
     const busy = await client.query(`SELECT 1 FROM bookings WHERE user_id=$1 AND (booking_status IN ('Accepted','Ongoing')
       OR (booking_status='Pending' AND abs(extract(epoch FROM COALESCE(scheduled_at, now()) - COALESCE($2::timestamptz, now()))) < 3600))`,
       [userId, b.scheduledAt || null]);
+    const stop = (message) => Object.assign(new Error(message), { status: 409, expose: true });
+    if (b.scheduledAt) {
+      const upcoming = await client.query("SELECT COUNT(*)::int AS n FROM bookings WHERE user_id=$1 AND booking_status='Pending' AND scheduled_at > now()", [userId]);
+      if (upcoming.rows[0].n >= 3) throw stop("Ek saath 3 se zyada scheduled ride nahi ho sakti");
+    }
+    if (b.promo) {
+      const used = await client.query("SELECT 1 FROM bookings WHERE user_id=$1 AND promo_code=$2 AND booking_status<>'Cancelled'", [userId, b.promo]);
+      if (used.rows.length) throw stop("Promo code use ho chuka hai");
+    }
     let row = null;
     if (!busy.rows.length) {
       row = (await client.query(

@@ -8,7 +8,7 @@ const { refund } = require("../services/refund");
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 const live = require("../realtime");
 // OTP sirf customer ko dikhta hai
-const hide = ({ start_otp, ...b }) => b;
+const hide = ({ start_otp, share_token, ...b }) => b;
 const ok = (res, data, status = 200) => res.status(status).json({ success: true, ...data });
 const tries = new Map();
 const notify = (b, title, message) => createNotification(b.user_id, title, message).catch((e) => console.error(e.message));

@@ -27,7 +27,7 @@ const user = async (email, role) => (await pool.query("INSERT INTO users (name,e
 async function driver(email, type = "Mini") {
   const uid = await user(email, "driver");
   const { rows: [d] } = await pool.query("INSERT INTO drivers (user_id,license_number,experience,verified,availability,current_latitude,current_longitude) VALUES ($1,$2,1,TRUE,TRUE,27,78) RETURNING id", [uid, email]);
-  if (type) await pool.query("INSERT INTO vehicles (driver_id,vehicle_type,vehicle_name,vehicle_model,vehicle_number) VALUES ($1,$2,'x','x',$3)", [d.id, type, `V${d.id}XYZ`]);
+  if (type) await pool.query("INSERT INTO vehicles (driver_id,vehicle_type,vehicle_name,vehicle_model,vehicle_number,approved) VALUES ($1,$2,'x','x',$3,TRUE)", [d.id, type, `V${d.id}XYZ`]);
   return { uid, id: d.id, token: await login(email) };
 }
 const ride = async (uid, type = "Mini") => (await pool.query("INSERT INTO bookings (user_id,pickup_location,drop_location,pickup_latitude,pickup_longitude,cab_type,distance_km,estimated_fare) VALUES ($1,'a','b',27,78,$2,5,100) RETURNING id", [uid, type])).rows[0].id;
@@ -36,7 +36,7 @@ const status = async (id) => (await pool.query("SELECT booking_status::text AS s
 before(async () => {
   await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
   await pool.query(fs.readFileSync(path.join(__dirname, "../database/schema.sql"), "utf8"));
-  server = spawn("node", ["server.js"], { cwd: path.join(__dirname, ".."), env: { ...process.env, DB_NAME: DB, PORT, TRUST_PROXY: "", JWT_SECRET: "test", RAZORPAY_WEBHOOK_SECRET: "hook" }, stdio: "ignore" });
+  server = spawn("node", ["server.js"], { cwd: path.join(__dirname, ".."), env: { ...process.env, DB_NAME: DB, PORT, TRUST_PROXY: "", SIGNUP_LIMIT: "3", JWT_SECRET: "test", RAZORPAY_WEBHOOK_SECRET: "hook" }, stdio: "ignore" });
   for (let i = 0; i < 50; i++) {
     try { await fetch(BASE); return; } catch { await new Promise((r) => setTimeout(r, 200)); }
   }
@@ -113,8 +113,29 @@ test("16,21,28,29,30,32: access aur input checks", async () => {
   assert.equal((await api("POST", "/payments/cash", c, { bookingId: 1 })).status, 404);
 });
 
+test("security: signup limit", async () => {
+  let last;
+  for (let i = 0; i < 5; i++) last = await api("POST", "/auth/register", null, { name: "n", email: `bot${i}@t.com`, phone: "9999999999", password: "secret1" });
+  assert.equal(last.status, 429);
+});
+
+test("security: SOS ek hi baar, share token driver ko nahi, bina approval gaadi nahi", async () => {
+  const d = await driver("sec@t.com"), uid = await user("sec-c@t.com", "customer"), c = await login("sec-c@t.com"), id = await ride(uid);
+  await pool.query("UPDATE vehicles SET approved=FALSE WHERE driver_id=$1", [d.id]);
+  assert.notEqual((await api("PUT", `/bookings/${id}/accept`, d.token)).status, 200);
+  await pool.query("UPDATE vehicles SET approved=TRUE WHERE driver_id=$1", [d.id]);
+  assert.equal((await api("PUT", `/bookings/${id}/accept`, d.token)).status, 200);
+  await api("POST", `/rides/${id}/sos`, c); await api("POST", `/rides/${id}/sos`, c);
+  assert.equal((await pool.query("SELECT COUNT(*)::int AS n FROM sos_alerts WHERE booking_id=$1", [id])).rows[0].n, 1);
+  await api("POST", `/rides/${id}/share`, c);
+  await api("PUT", `/bookings/${id}/release`, d.token, { reason: "test" });
+  const seen = (await api("GET", "/bookings/requests", d.token)).rideRequests.find((r) => r.id === id);
+  assert.ok(seen && !("share_token" in seen));
+});
+
 test("10: nakli X-Forwarded-For se login limit nahi tootti", async () => {
   let last;
   for (let i = 0; i < 12; i++) last = await api("POST", "/auth/login", null, { email: "no@t.com", password: "bad" }, { "x-forwarded-for": `1.2.3.${i}` });
   assert.equal(last.status, 429);
 });
+

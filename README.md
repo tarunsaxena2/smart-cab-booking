@@ -273,7 +273,7 @@ createdb -U postgres smart_cab_booking
 psql -U postgres -d smart_cab_booking -f backend/database/schema.sql
 ```
 
-> Existing database? Run `week3.sql`, `week4.sql`, `features.sql`, `amc.sql` and `fixes.sql` from `backend/database` instead of `schema.sql`.
+> Existing database? Run `week3.sql`, `week4.sql`, `features.sql`, `amc.sql` and `fixes.sql` and `security.sql` from `backend/database` instead of `schema.sql`.
 
 Copy `backend/.env.example` to `backend/.env` and fill in your values.
 
