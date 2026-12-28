@@ -1,3 +1,4 @@
+import PasswordInput from "../components/PasswordInput";
 import { useEffect, useState } from "react";
 import { api } from "../api/api";
 import { toast } from "../components/Toast";
@@ -25,7 +26,7 @@ export default function Staff() {
         <input className="input" name="name" placeholder="Name" aria-label="Name" defaultValue={edit?.name} required />
         <input className="input" name="email" type="email" placeholder="Email" aria-label="Email" defaultValue={edit?.email} required />
         <input className="input" name="phone" placeholder="Phone number" aria-label="Phone" defaultValue={edit?.phone || ""} />
-        <input className="input" name="password" type="password" autoComplete="new-password" aria-label="Password" placeholder={edit ? "Naya password (optional)" : "Password (6+)"} required={!edit} />
+        <PasswordInput name="password" autoComplete="new-password" aria-label="Password" placeholder={edit ? "Naya password (optional)" : "Password (6+)"} required={!edit} />
         <button className="btn mr-3">{edit ? "Save" : "Create"}</button>
         {edit && <button type="button" onClick={() => setEdit(null)}>Cancel</button>}
       </form>

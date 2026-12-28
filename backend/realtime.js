@@ -9,9 +9,9 @@ function init(server) {
   io = new Server(server, { cors: { origin: process.env.CLIENT_URL || "http://localhost:5173" } });
   io.use(async (socket, next) => {
     try {
-      const { id } = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
-      const { rows } = await db.query("SELECT id, role, is_active FROM users WHERE id=$1", [id]);
-      if (!rows[0] || rows[0].is_active === false) throw new Error("blocked");
+      const { id, tv = 0 } = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
+      const { rows } = await db.query("SELECT id, role, is_active, token_version FROM users WHERE id=$1", [id]);
+      if (!rows[0] || rows[0].is_active === false || rows[0].token_version !== tv) throw new Error("blocked");
       socket.user = rows[0];
       next();
     } catch {
@@ -23,10 +23,14 @@ function init(server) {
     if (socket.user.role === "admin") socket.join("admin");
     // ride room me sirf us ride ka customer aur driver
     socket.on("ride:join", async (rideId) => {
-      if (!Number.isInteger(rideId)) return;
-      const { rows } = await db.query(RIDE, [rideId]);
-      const r = rows[0];
-      if (r && [r.user_id, r.driver_user_id].includes(socket.user.id)) socket.join(`ride:${rideId}`);
+      if (!Number.isInteger(rideId) || rideId < 1 || rideId > 2147483647) return;
+      try {
+        const { rows } = await db.query(RIDE, [rideId]);
+        const r = rows[0];
+        if (r && [r.user_id, r.driver_user_id].includes(socket.user.id)) socket.join(`ride:${rideId}`);
+      } catch (e) {
+        console.error(e.message);
+      }
     });
   });
 }

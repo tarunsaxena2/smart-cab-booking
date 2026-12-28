@@ -1,3 +1,4 @@
+import PasswordInput from "../components/PasswordInput";
 import { api } from "../api/api";
 import { toast } from "../components/Toast";
 import { useAuth } from "../context/AuthContext";
@@ -9,6 +10,7 @@ export default function Profile() {
     const form = e.target;
     try {
       const d = await api(path, { method: "PUT", body: Object.fromEntries(new FormData(form)) });
+      if (d.token) localStorage.setItem("token", d.token);
       if (d.user) setUser(d.user); else form.reset();
       toast(d.message);
     } catch (err) { toast(err.message, false); }
@@ -24,8 +26,8 @@ export default function Profile() {
       </form>
       <form className="card space-y-3" onSubmit={send("/auth/password")}>
         <h2 className="font-bold">Password badlo</h2>
-        <input className="input" type="password" name="currentPassword" placeholder="Purana password" required />
-        <input className="input" type="password" name="newPassword" placeholder="Naya password (6+)" minLength="6" required />
+        <PasswordInput name="currentPassword" placeholder="Purana password" required />
+        <PasswordInput name="newPassword" placeholder="Naya password (6+)" minLength="6" required />
         <button className="btn">Change password</button>
       </form>
     </div>

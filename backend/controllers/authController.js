@@ -94,6 +94,7 @@ const loginUser = async (req, res) => {
 
     const token = jwt.sign(
       {
+        tv: user.token_version,
         id: user.id,
         role: user.role,
         email: user.email,

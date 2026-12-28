@@ -30,14 +30,14 @@ async function sendReset(email, link) {
 }
 
 router.post("/password/forgot", limit, body("email").isEmail().withMessage("Sahi email likho"), validate, async (req, res) => {
-  const [user] = await q("SELECT id, email FROM users WHERE email=$1 AND role<>'admin'", [req.body.email]);
+  const [user] = await q("SELECT id, email FROM users WHERE lower(email)=lower($1) AND role<>'admin' LIMIT 1", [String(req.body.email).trim()]);
   if (user) {
     const token = crypto.randomBytes(32).toString("hex");
     await q(`INSERT INTO password_resets VALUES ($1,$2, now() + interval '15 minutes')
       ON CONFLICT (user_id) DO UPDATE SET token_hash=$2, expires_at=now() + interval '15 minutes'`, [user.id, sha(token)]);
     sendReset(user.email, `${process.env.CLIENT_URL || "http://localhost:5173"}/reset-password?token=${token}`).catch((e) => console.error("Mail:", e.message));
   }
-  ok(res, { message: "Email registered hai to reset link bhej diya gaya hai" });
+  ok(res, { message: "Customer ya driver email registered hai to link bhej diya gaya hai. Admin ka password doosra admin Accounts page se badalta hai." });
 });
 
 router.post("/password/reset", limit, body("token").isLength({ min: 64, max: 64 }).withMessage("Link galat hai"), body("password").isLength({ min: 6 }).withMessage("Password 6+ characters"), validate, async (req, res) => {

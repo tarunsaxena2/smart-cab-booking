@@ -86,6 +86,7 @@ export default function CustomerDashboard() {
           <div key={b.id} className="border-b py-2 text-sm">
             <b>#{b.id}</b> {b.pickup_location} → {b.drop_location}<br />
             ₹{b.estimated_fare} • {b.booking_status} • {new Date(b.booking_time).toLocaleString()}
+            {b.booking_status === "Pending" && b.id !== a?.id && <button className="ml-3 underline" onClick={() => cancel(b.id)}>Cancel</button>}
             {b.booking_status !== "Cancelled" && <Link className="ml-3 underline" to={`/customer/pay/${b.id}`}>Payment / Receipt</Link>}
           </div>
         ))}

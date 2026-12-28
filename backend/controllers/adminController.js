@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const { kick } = require("../realtime");
+const { releaseBlocked } = require("../services/rides");
 
 const q = async (sql, p = []) => (await db.query(sql, p)).rows;
 const SIZE = 10;
@@ -53,6 +54,7 @@ const setBlocked = async (req, res) => {
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
   if (blocked) {
     await q("UPDATE drivers SET availability=FALSE WHERE user_id=$1", [id]);
+    await releaseBlocked(id);
     kick(id);
   }
   res.json({ success: true, message: blocked ? "User block ho gaya" : "User unblock ho gaya" });

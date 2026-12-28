@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
-const path = require("path"); // Added path module
 require("dotenv").config();
+process.env.TZ = process.env.TZ || "Asia/Kolkata";
 
 require("./config/db");
 const bookingRoutes = require("./routes/bookingRoutes");
@@ -19,23 +19,22 @@ const server = require("http").createServer(app);
 require("./realtime").init(server);
 
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
-app.set("trust proxy", 1);
+// proxy ke peeche (Railway) hi TRUST_PROXY=1 rakho, warna IP header se jhooth bol sakta hai
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || false);
 app.use(require("helmet")({ contentSecurityPolicy: false }));
 app.use(require("./middleware/responseFormat"));
+app.post("/api/payments/webhook", express.raw({ type: "application/json" }), require("./routes/webhook"));
 app.use("/api/drivers/documents", express.json({ limit: "3mb" }));
 app.use(["/api/announcements", "/api/attendance"], express.json({ limit: "3mb" }));
 app.use(express.json());
 const rateLimit = require("express-rate-limit");
-app.use(["/api/auth/login", "/api/auth/register", "/api/auth/password"], rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, message: { success: false, message: "Bahut koshish ho gayi, 15 minute baad try karo" } }));
+app.use(["/api/auth/login", "/api/auth/register", "/api/auth/password", "/api/auth/activate"], rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, message: { success: false, message: "Bahut koshish ho gayi, 15 minute baad try karo" } }));
 app.get("/api/fare", rateLimit({ windowMs: 60000, limit: 60 }), (req, res) => {
   const km = Number(req.query.km);
   if (!(km > 0 && km <= 2000)) return res.status(400).json({ success: false, message: "Distance 1 se 2000 km ke beech ho" });
   const { RATES, fareFor } = require("./services/fare");
   res.json({ success: true, fares: Object.fromEntries(Object.keys(RATES).map((t) => [t, fareFor(t, km)])) });
 });
-
-// Serve static frontend assets (HTML, CSS, JS, images)
-app.use(express.static(path.join(__dirname, "../frontend")));
 
 // API Endpoints
 app.use("/api/bookings", bookingRoutes);
@@ -59,6 +58,9 @@ app.get("/", (req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
+
+const { expirePending } = require("./services/rides");
+setInterval(() => expirePending().catch((e) => console.error("Expiry:", e.message)), 60000).unref();
 
 server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);

@@ -48,3 +48,12 @@
 .app-bg .side a[aria-current="page"] { background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 8px 20px #0006; }
 .app-bg main > label.card { display: flex; }
 @media (max-width: 767px) { .app-bg .side { margin: .5rem; align-self: stretch; } }
+
+/* ---- glass cards: photo peeche se dikhe ---- */
+.app-bg :not(.stats) > .card { background: #ffffffc4; backdrop-filter: blur(16px) saturate(1.3); }
+.dark .app-bg :not(.stats) > .card { background: #0b10208c; border-color: #ffffff2e; color: #f8fafc; box-shadow: 0 14px 36px #0007; }
+.dark .app-bg .input { background: #0b10207a; border-color: #ffffff40; color: #fff; }
+.dark .app-bg .input option { background: #111827; color: #fff; }
+.dark .app-bg .input::placeholder { color: #cbd5e1; }
+.dark .app-bg .card .text-teal { color: #5eead4; }
+.dark .app-bg .card .text-red-500, .dark .app-bg .card .text-red-600 { color: #fca5a5; }

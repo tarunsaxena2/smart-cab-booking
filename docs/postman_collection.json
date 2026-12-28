@@ -422,27 +422,6 @@
    }
   },
   {
-   "name": "POST /payments/cash",
-   "request": {
-    "method": "POST",
-    "url": "{{base}}/payments/cash",
-    "header": [
-     {
-      "key": "Authorization",
-      "value": "Bearer {{token}}"
-     },
-     {
-      "key": "Content-Type",
-      "value": "application/json"
-     }
-    ],
-    "body": {
-     "mode": "raw",
-     "raw": "{\"bookingId\": 1}"
-    }
-   }
-  },
-  {
    "name": "POST /payments/order",
    "request": {
     "method": "POST",

@@ -24,10 +24,6 @@ export default function Pay() {
     .catch((e) => setResult({ ok: false, text: e.message }));
   useEffect(() => { load(); }, [id]);
 
-  const cash = async () => {
-    try { toast((await api("/payments/cash", { method: "POST", body: { bookingId: +id } })).message); load(); }
-    catch (e) { toast(e.message, false); }
-  };
   const online = async () => {
     setBusy(true); setResult(null);
     try {
@@ -66,7 +62,6 @@ export default function Pay() {
       {!paid && ride.booking_status !== "Cancelled" && (
         <div className="flex flex-wrap gap-2">
           <button className="btn" disabled={busy} onClick={online}>Online pay (test)</button>
-          <button className="rounded-full border px-5 py-2" disabled={busy} onClick={cash}>Cash</button>
         </div>
       )}
       {ride.booking_status === "Completed" && <button className="btn" onClick={() => download(`/rides/${id}/receipt`, `receipt-${id}.pdf`).catch((e) => toast(e.message, false))}>⬇ PDF receipt</button>}

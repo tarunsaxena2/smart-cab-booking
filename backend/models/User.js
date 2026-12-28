@@ -8,7 +8,7 @@ const createUser = async (name, email, phone, password, role) => {
     RETURNING id, name, email, phone, role, created_at
   `;
 
-  const values = [name, email, phone, password, role];
+  const values = [name, email.trim().toLowerCase(), phone, password, role];
 
   const result = await db.query(query, values);
   return result.rows[0];
@@ -17,7 +17,7 @@ const createUser = async (name, email, phone, password, role) => {
 // Find User by Email
 const findUserByEmail = async (email) => {
   const result = await db.query(
-    "SELECT * FROM users WHERE email = $1",
+    "SELECT * FROM users WHERE lower(email) = lower(trim($1)) ORDER BY (email = $1) DESC, id LIMIT 1",
     [email]
   );
 

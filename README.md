@@ -64,7 +64,7 @@ Smart Cab Booking is a web application that connects customers, drivers and admi
 - Map pickup and drop
 - Scheduled rides
 - Promo codes
-- Cash or Razorpay (test)
+- Razorpay payment (test)
 - Cancel with refund
 - PDF receipt
 
@@ -121,7 +121,7 @@ Smart Cab Booking is a web application that connects customers, drivers and admi
 1. **Sign up and log in.** Only customers can register publicly.
 2. **Choose pickup and drop** by searching an address or using the current location.
 3. **Pick a cab** (Mini, Sedan or SUV), apply a promo code, or schedule for 15 minutes to 7 days ahead.
-4. **Confirm and pay** by cash or Razorpay test checkout.
+4. **Confirm and pay** with Razorpay test checkout.
 5. **Track the ride**, chat with the driver and share the OTP to start.
 6. **Rate the ride** and download the PDF receipt.
 
@@ -273,7 +273,7 @@ createdb -U postgres smart_cab_booking
 psql -U postgres -d smart_cab_booking -f backend/database/schema.sql
 ```
 
-> Existing database? Run `week3.sql`, `week4.sql`, `features.sql` and `amc.sql` from `backend/database` instead of `schema.sql`.
+> Existing database? Run `week3.sql`, `week4.sql`, `features.sql`, `amc.sql` and `fixes.sql` from `backend/database` instead of `schema.sql`.
 
 Copy `backend/.env.example` to `backend/.env` and fill in your values.
 
@@ -336,7 +336,7 @@ Base URL: `http://localhost:5000/api`
 |---|---|
 | Auth | `POST /auth/register`, `/auth/login`, `/password/forgot`, `/password/reset` |
 | Booking | `POST /bookings/estimate`, `/bookings` • `PUT /bookings/:id/accept`, `start`, `complete`, `cancel` |
-| Payment | `POST /payments/cash`, `/payments/order`, `/payments/verify` |
+| Payment | `POST /payments/order`, `/payments/verify`, `/payments/webhook` |
 | Ride tools | `/rides/:id/sos`, `share`, `messages`, `receipt` |
 | Driver | `/drivers/profile`, `availability`, `location`, `earnings`, `documents` |
 | Support | `/complaints`, `/attendance`, `/announcements` |
@@ -395,7 +395,17 @@ smart-cab-booking/
 
 ## Testing
 
-Core flows (booking, OTP ride lifecycle, payment verification and refund, complaints, attendance, password reset and account management) were checked with scripted end-to-end runs during development. Map routing and Razorpay were simulated in those runs. An automated test suite is not yet part of the repository.
+Core flows (booking, OTP ride lifecycle, payment verification and refund, complaints, attendance, password reset and account management) were checked with scripted end-to-end runs during development. Map routing and Razorpay were simulated in those runs. Backend defect tests are in `backend/tests`.
+
+## Running the tests
+
+```bash
+createdb -U postgres cab_test
+cd backend
+TEST_DB_NAME=cab_test npm test
+```
+
+The test database is wiped on every run. On Windows CMD use `set TEST_DB_NAME=cab_test` before `npm test`.
 
 ## Current limitations
 
@@ -410,7 +420,7 @@ Core flows (booking, OTP ride lifecycle, payment verification and refund, compla
 ## Future scope
 
 - Public deployment with a managed database.
-- Automated tests with continuous integration.
+- Wider automated tests with continuous integration.
 - Payment gateway live mode after compliance checks.
 - A mobile application.
 - Hindi and English language support.

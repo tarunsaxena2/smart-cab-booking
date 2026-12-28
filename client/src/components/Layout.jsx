@@ -18,11 +18,11 @@ export default function Layout() {
   // har page ki apni background image aur rang
   const scene = pathname === "/" ? "home" : ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname) ? "login"
     : ["/payments", "/complaints", "/profile"].includes(pathname) || !user ? "pages" : user.role;
-  const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
+  const [dark, setDark] = useState(localStorage.getItem("look") !== "light");
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("theme", dark ? "dark" : "light");
+    localStorage.setItem("look", dark ? "dark" : "light");
   }, [dark]);
 
   return (

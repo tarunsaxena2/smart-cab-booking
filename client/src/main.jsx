@@ -1,23 +1,24 @@
+import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import AdminDashboard from "./pages/AdminDashboard";
-import AuthPage from "./pages/AuthPage";
-import BookRide from "./pages/BookRide";
-import CustomerDashboard from "./pages/CustomerDashboard";
-import DriverDashboard from "./pages/DriverDashboard";
-import Landing from "./pages/Landing";
-import Pay from "./pages/Pay";
-import Track from "./pages/Track";
-import Announce from "./pages/Announce";
-import Attendance from "./pages/Attendance";
-import Complaints from "./pages/Complaints";
-import Password from "./pages/Password";
-import Staff from "./pages/Staff";
-import Payments from "./pages/Payments";
-import Profile from "./pages/Profile";
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
+const BookRide = lazy(() => import("./pages/BookRide"));
+const CustomerDashboard = lazy(() => import("./pages/CustomerDashboard"));
+const DriverDashboard = lazy(() => import("./pages/DriverDashboard"));
+const Landing = lazy(() => import("./pages/Landing"));
+const Pay = lazy(() => import("./pages/Pay"));
+const Track = lazy(() => import("./pages/Track"));
+const Announce = lazy(() => import("./pages/Announce"));
+const Attendance = lazy(() => import("./pages/Attendance"));
+const Complaints = lazy(() => import("./pages/Complaints"));
+const Password = lazy(() => import("./pages/Password"));
+const Staff = lazy(() => import("./pages/Staff"));
+const Payments = lazy(() => import("./pages/Payments"));
+const Profile = lazy(() => import("./pages/Profile"));
 import "./index.css";
 
 const guard = (role, page) => <ProtectedRoute role={role}>{page}</ProtectedRoute>;
@@ -25,6 +26,7 @@ const guard = (role, page) => <ProtectedRoute role={role}>{page}</ProtectedRoute
 createRoot(document.getElementById("root")).render(
   <AuthProvider>
     <BrowserRouter>
+      <Suspense fallback={<p className="p-6">Loading...</p>}>
       <Routes>
         <Route element={<Layout />}>
           <Route path="/login" element={<AuthPage />} />
@@ -48,6 +50,7 @@ createRoot(document.getElementById("root")).render(
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </Suspense>
     </BrowserRouter>
   </AuthProvider>
 );

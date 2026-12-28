@@ -25,13 +25,6 @@ const save = (found, method, txn) => found.payment
   ? q("UPDATE payments SET payment_method=$2, transaction_id=$3, payment_status='Pending', paid_at=NULL WHERE id=$1", [found.payment.id, method, txn])
   : q("INSERT INTO payments (booking_id, amount, payment_method, payment_status, transaction_id) VALUES ($1,$2,$3,'Pending',$4)", [found.booking.id, found.booking.estimated_fare, method, txn]);
 
-router.post("/cash", customer, bookingRule, async (req, res) => {
-  const found = await payable(req, res);
-  if (!found) return;
-  await save(found, "cash", `CASH-${found.booking.id}`);
-  res.json({ success: true, message: "Cash chuna gaya, ride ke baad driver ko do" });
-});
-
 router.post("/order", customer, bookingRule, async (req, res) => {
   const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!key?.startsWith("rzp_test_") || !secret) return fail(res, 503, "Razorpay test keys .env me set nahi hain");
@@ -61,7 +54,7 @@ router.post("/verify", customer, body(["orderId", "paymentId", "signature"]).isS
   if (!good) return fail(res, 400, "Payment verify nahi hua");
   const rows = await q(
     `UPDATE payments p SET payment_status='Success', paid_at=CURRENT_TIMESTAMP, gateway_payment_id=$3 FROM bookings b
-     WHERE b.id=p.booking_id AND b.user_id=$1 AND p.transaction_id=$2 RETURNING p.booking_id, b.booking_status`, [req.user.id, orderId, paymentId]);
+     WHERE b.id=p.booking_id AND b.user_id=$1 AND p.transaction_id=$2 AND p.payment_status::text IN ('Pending','Failed','Success') RETURNING p.booking_id, b.booking_status`, [req.user.id, orderId, paymentId]);
   if (!rows[0]) return fail(res, 404, "Payment record nahi mila");
   if (rows[0].booking_status === "Cancelled") await require("../services/refund").refund(rows[0].booking_id);
   res.json({ success: true, message: "Payment verify ho gaya", bookingId: rows[0].booking_id });

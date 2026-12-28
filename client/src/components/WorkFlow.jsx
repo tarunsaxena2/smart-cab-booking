@@ -1,5 +1,5 @@
 const FLOWS = {
-  customer: [["📍", "Book", "Pickup, drop, cab"], ["🚖", "Driver accept", "Gaadi aur OTP milta hai"], ["🔐", "OTP do", "Ride start"], ["💳", "Pay", "Cash ya online"], ["⭐", "Review", "Rating aur receipt"]],
+  customer: [["📍", "Book", "Pickup, drop, cab"], ["🚖", "Driver accept", "Gaadi aur OTP milta hai"], ["🔐", "OTP do", "Ride start"], ["💳", "Pay", "Online payment"], ["⭐", "Review", "Rating aur receipt"]],
   driver: [["🪪", "Verify", "License aur RC"], ["🟢", "Online", "Location allow"], ["✅", "Accept", "Paas wali ride"], ["🔐", "OTP se start", "Customer se OTP"], ["🏁", "Complete", "Kamai judti hai"]],
   admin: [["👥", "Accounts", "Admin, driver banao"], ["🪪", "Verify", "Documents approve"], ["📊", "Monitor", "Rides, payments, SOS"], ["🛠️", "Complaints", "Assign aur close"], ["📢", "Announce", "Notice bhejo"]],
 };

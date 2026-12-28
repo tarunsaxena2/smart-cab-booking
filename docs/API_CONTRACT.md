@@ -70,7 +70,7 @@ Abhi code `data` ki jagah alag keys bhejta hai (neeche "Response key"). Badalte 
 |GET|/drivers/earnings|Driver|
 |GET/POST|/vehicles|Driver|
 |GET|/notifications/unread-count|Logged in|
-|POST|/payments/cash, /payments/order, /payments/verify|Customer|
+|POST|/payments/order, /payments/verify, /payments/webhook|Customer|
 |GET|/admin/reviews|Admin|
 |PUT|/admin/users/:userId/block|Admin|
 |GET|/fare?km=|Public|

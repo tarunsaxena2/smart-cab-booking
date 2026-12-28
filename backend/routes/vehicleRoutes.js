@@ -28,7 +28,12 @@ router.post(
   ],
   validate,
   async (req, res) => {
-    const vehicle = await createVehicle(req.driver.id, req.body);
+    const number = req.body.vehicleNumber.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (number.length < 4 || number.length > 20) return res.status(400).json({ success: false, message: "Sahi vehicle number likho" });
+    const db = require("../config/db");
+    const same = await db.query("SELECT 1 FROM vehicles WHERE upper(regexp_replace(vehicle_number, '[^A-Za-z0-9]', '', 'g'))=$1", [number]);
+    if (same.rows.length) return res.status(409).json({ success: false, message: "Ye gaadi pehle se registered hai" });
+    const vehicle = await createVehicle(req.driver.id, { ...req.body, vehicleNumber: number });
     res.status(201).json({ success: true, message: "Vehicle added", vehicle });
   }
 );

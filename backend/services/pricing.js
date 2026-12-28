@@ -4,7 +4,7 @@ const { RATES, fareFor } = require("./fare");
 // zyada requests aur kam drivers to fare badhta hai
 async function surgeNow() {
   const { rows: [r] } = await db.query(`SELECT
-    (SELECT COUNT(*) FROM bookings WHERE booking_status='Pending' AND scheduled_at IS NULL)::float AS waiting,
+    (SELECT COUNT(*) FROM bookings WHERE booking_status='Pending' AND scheduled_at IS NULL AND booking_time > LOCALTIMESTAMP - interval '15 minutes')::float AS waiting,
     (SELECT COUNT(*) FROM drivers WHERE availability=TRUE AND verified=TRUE)::float AS online`);
   const ratio = r.waiting / Math.max(1, r.online);
   return ratio > 2 ? 1.5 : ratio > 1 ? 1.25 : 1;

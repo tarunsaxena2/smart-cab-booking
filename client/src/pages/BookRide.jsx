@@ -27,7 +27,7 @@ export default function BookRide() {
     map.current = L.map(box.current).setView([27.1767, 78.0081], 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors" }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
-    return () => map.current.remove();
+    return () => { map.current.stop(); map.current.remove(); };
   }, []);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function BookRide() {
     layer.current.clearLayers();
     const marks = ["pickup", "drop"].filter((k) => point[k]);
     marks.forEach((k) => L.circleMarker(point[k], { radius: 9, color: k === "pickup" ? "#0f766e" : "#b91c1c" }).bindTooltip(k).addTo(layer.current));
-    if (marks.length === 1) map.current.setView(point[marks[0]], 14);
+    if (marks.length === 1) map.current.setView(point[marks[0]], 14, { animate: false });
     setQuote(null); setConfirm(false);
     if (marks.length === 2) {
       api("/bookings/estimate", { method: "POST", body: { ...point, promo: applied, scheduledAt } })
@@ -43,7 +43,7 @@ export default function BookRide() {
           if (stale) return;
           setQuote(d);
           const line = L.polyline(d.path, { color: "#241247", weight: 5 }).addTo(layer.current);
-          map.current.fitBounds(line.getBounds(), { padding: [30, 30] });
+          map.current.fitBounds(line.getBounds(), { padding: [30, 30], animate: false });
         })
         .catch((e) => { if (stale) return; toast(e.message, false); if (applied) setApplied(""); });
     }

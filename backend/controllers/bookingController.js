@@ -95,10 +95,18 @@ const start = async (req, driver) => {
 
 const complete = async (req, driver) => {
   const booking = await M.completeRide(req.params.bookingId, driver.id);
-  // cash driver ko mil gaya
-  if (booking) await require("../config/db").query("UPDATE payments SET payment_status='Success', paid_at=CURRENT_TIMESTAMP WHERE booking_id=$1 AND payment_method='cash'", [booking.id]);
   if (!booking) fail(req.res, 409, "Pehle OTP se ride start karo");
   return booking;
+};
+
+const releaseRide = async (req, res) => {
+  const driver = await findDriverByUserId(req.user.id);
+  if (!driver) return fail(res, 404, "Driver profile not found");
+  const booking = await M.releaseRide(req.params.bookingId, driver.id);
+  if (!booking) return fail(res, 409, "Sirf Accepted ride chhod sakte ho");
+  await notify(booking, "Driver ne ride chhod di", `Ride #${booking.id}: ${req.body.reason}. Naya driver dhoondh rahe hain`);
+  live.rideChanged(booking, true);
+  ok(res, { message: "Ride chhod di", booking: hide(booking) });
 };
 
 const getRideRequests = async (req, res) => {
@@ -114,6 +122,7 @@ const getMyRides = async (req, res) => {
 };
 
 module.exports = {
+  releaseRide,
   estimate, createNewBooking, getMyBookings, getStats, getRide, cancelRide, getRideRequests, getMyRides,
   acceptRide: driverStep(accept, "Ride accept ho gayi", "driver aa raha hai"),
   startRide: driverStep(start, "Ride shuru ho gayi", "safar shuru"),

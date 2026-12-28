@@ -34,14 +34,15 @@ export default function DriverDashboard() {
   useEffect(() => {
     if (!share || !navigator.geolocation) return;
     let spot = null;
-    const send = () => spot && api("/drivers/location", { method: "PUT", body: spot }).then(load).catch(() => {});
+    const send = () => spot && api("/drivers/location", { method: "PUT", body: spot }).catch(() => {});
     const watch = navigator.geolocation.watchPosition(({ coords }) => {
       const first = !spot;
       spot = { latitude: coords.latitude, longitude: coords.longitude };
-      if (first) send();
+      if (first) send()?.then(load);
     }, () => toast("Location permission do, warna rides nahi dikhengi", false));
     const timer = setInterval(send, activeId ? 5000 : 30000);
-    return () => { navigator.geolocation.clearWatch(watch); clearInterval(timer); };
+    const refresh = activeId ? null : setInterval(load, 30000);
+    return () => { navigator.geolocation.clearWatch(watch); clearInterval(timer); clearInterval(refresh); };
   }, [share, activeId, load]);
 
   const act = async (...args) => { await run(...args); load(); };
@@ -73,12 +74,16 @@ export default function DriverDashboard() {
       {popup && d.availability && !active && data.requests.length > 0 && (
         <div role="alert" className="card border-2 border-taxi">Nayi ride request aayi hai! <button className="btn ml-3" onClick={() => setPopup(false)}>OK</button></div>
       )}
+      {!data.vehicles.length && <p className="card">⚠️ Rides paane ke liye neeche apni gaadi add karo.</p>}
       {active ? (
         <div className="card border-2 border-teal">
           <h2 className="font-bold">Ride #{active.id} • ₹{active.estimated_fare}</h2>
           <Stepper status={active.booking_status} />
           <p>{active.pickup_location} → {active.drop_location}</p>
           <RideTools key={active.id} rideId={active.id} />
+          {active.booking_status === "Accepted" && (
+            <button type="button" className="mt-2 underline" onClick={() => { const reason = window.prompt("Ride kyun chhod rahe ho?"); if (reason) act(`/bookings/${active.id}/release`, "PUT", { reason }); }}>Ride chhodo</button>
+          )}
           {active.booking_status === "Accepted" ? (
             <form className="mt-3 flex gap-2" onSubmit={(e) => act(`/bookings/${active.id}/start`, "PUT", values(e))}>
               <input className="input min-w-0" name="otp" inputMode="numeric" placeholder="Customer ka OTP" maxLength="4" required />

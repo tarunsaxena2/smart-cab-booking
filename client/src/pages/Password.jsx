@@ -1,3 +1,4 @@
+import PasswordInput from "../components/PasswordInput";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/api";
@@ -16,7 +17,7 @@ export default function Password({ reset }) {
   return (
     <form onSubmit={submit} className="card mx-auto max-w-md space-y-3">
       <h1 className="text-2xl font-bold">{reset ? "Naya password" : "Forgot password"}</h1>
-      {reset ? <input className="input" type="password" name="password" placeholder="Naya password (6+)" aria-label="Naya password" minLength="6" required />
+      {reset ? <PasswordInput name="password" placeholder="Naya password (6+)" aria-label="Naya password" minLength="6" required />
         : <input className="input" type="email" name="email" placeholder="Email" aria-label="Email" required />}
       <button className="btn w-full">{reset ? "Password badlo" : "Reset link bhejo"}</button>
       {msg && <p role="alert" className={msg.ok ? "text-teal" : "text-red-500"}>{msg.text}</p>}

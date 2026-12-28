@@ -17,9 +17,13 @@ const authMiddleware = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const { rows } = await db.query("SELECT role, is_active FROM users WHERE id=$1", [decoded.id]);
+    const { rows } = await db.query("SELECT role, is_active, token_version FROM users WHERE id=$1", [decoded.id]);
     if (!rows[0] || rows[0].is_active === false) {
       return res.status(401).json({ success: false, message: "Account blocked ya maujood nahi" });
+    }
+
+    if (rows[0].token_version !== (decoded.tv || 0)) {
+      return res.status(401).json({ success: false, message: "Password badla hai, dobara login karo" });
     }
 
     req.user = { ...decoded, role: rows[0].role };

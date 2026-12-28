@@ -27,6 +27,7 @@ router.get("/driver/my", driver, c.getMyRides);
 router.get("/:bookingId", auth, id, c.getRide);
 router.put("/:bookingId/cancel", customer, id, body("reason").trim().isLength({ min: 3, max: 200 }).withMessage("Cancel ka reason likho"), validate, c.cancelRide);
 router.put("/:bookingId/accept", driver, id, c.acceptRide);
+router.put("/:bookingId/release", driver, id, body("reason").trim().isLength({ min: 3, max: 200 }).withMessage("Reason likho"), validate, c.releaseRide);
 router.put("/:bookingId/start", driver, id, c.startRide);
 router.put("/:bookingId/complete", driver, id, c.finishRide);
 

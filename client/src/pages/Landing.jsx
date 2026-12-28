@@ -20,7 +20,7 @@ export default function Landing() {
     <div className="mx-auto max-w-4xl space-y-6">
       <motion.section {...rise} className="rounded-3xl bg-violet p-8 text-center text-white">
         <h1 className="text-3xl font-bold text-taxi md:text-5xl">Aapki cab, ek click par</h1>
-        <p className="my-4">Live tracking, OTP start aur cash ya online payment.</p>
+        <p className="my-4">Live tracking, OTP start aur online payment.</p>
         <Link className="btn inline-block" to={user ? `/${user.role}` : "/signup"}>{user ? "Dashboard" : "Ride book karo"}</Link>
         {!user && <Link className="ml-4 underline" to="/login">Login</Link>}
       </motion.section>
