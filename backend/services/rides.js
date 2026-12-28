@@ -18,7 +18,7 @@ async function expirePending() {
   const minutes = Number(process.env.PENDING_MINUTES) || 15;
   const rides = await q(`UPDATE bookings SET booking_status='Cancelled', cancel_reason='Koi driver nahi mila'
     WHERE booking_status='Pending'
-      AND COALESCE(scheduled_at, booking_time::timestamptz) < now() - make_interval(mins => $1) RETURNING *`, [minutes]);
+      AND GREATEST(COALESCE(scheduled_at, booking_time::timestamptz), booking_time::timestamptz) < now() - make_interval(mins => $1) RETURNING *`, [minutes]);
   await cancelAndTell(rides, "Koi driver nahi mila");
 }
 

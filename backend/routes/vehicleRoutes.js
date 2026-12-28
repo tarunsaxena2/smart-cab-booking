@@ -31,8 +31,17 @@ router.post(
     const number = req.body.vehicleNumber.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (number.length < 4 || number.length > 20) return res.status(400).json({ success: false, message: "Sahi vehicle number likho" });
     const db = require("../config/db");
-    const same = await db.query("SELECT 1 FROM vehicles WHERE upper(regexp_replace(vehicle_number, '[^A-Za-z0-9]', '', 'g'))=$1", [number]);
-    if (same.rows.length) return res.status(409).json({ success: false, message: "Ye gaadi pehle se registered hai" });
+    const same = await db.query("SELECT id, driver_id, is_active FROM vehicles WHERE upper(regexp_replace(vehicle_number, '[^A-Za-z0-9]', '', 'g'))=$1", [number]);
+    const old = same.rows[0];
+    // apni rejected gaadi dobara approval ke liye bhej sakte ho
+    if (old && old.driver_id === req.driver.id && old.is_active === false) {
+      const b = req.body;
+      const { rows } = await db.query(
+        "UPDATE vehicles SET vehicle_type=$2, vehicle_name=$3, vehicle_model=$3, approved=FALSE, is_active=TRUE WHERE id=$1 RETURNING *",
+        [old.id, b.vehicleType, b.vehicleName]);
+      return res.status(201).json({ success: true, message: "Gaadi dobara approval ke liye bhej di", vehicle: rows[0] });
+    }
+    if (old) return res.status(409).json({ success: false, message: "Ye gaadi pehle se registered hai" });
     const vehicle = await createVehicle(req.driver.id, { ...req.body, vehicleNumber: number });
     res.status(201).json({ success: true, message: "Vehicle added", vehicle });
   }

@@ -12,9 +12,12 @@ if (!DB || !/test/i.test(DB)) {
   console.error("TEST_DB_NAME set karo (naam me 'test' ho). Is database ka data mit jayega.");
   process.exit(1);
 }
+// test ke andar ka har code bhi sirf TEST database use kare, .env wala asli nahi
+process.env.DB_NAME = DB;
+process.env.DATABASE_URL = "";
 const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
-const pool = new Pool({ host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: DB });
+const pool = new Pool({ host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: DB, options: "-c TimeZone=Asia/Kolkata" });
 const PORT = 5077, BASE = `http://localhost:${PORT}/api`;
 let server;
 
@@ -42,7 +45,7 @@ before(async () => {
   }
   throw new Error("Server start nahi hua");
 });
-after(async () => { server?.kill(); await pool.end(); });
+after(async () => { server?.kill(); await pool.end(); await require("../config/db").end(); });
 
 test("2: ek driver ko ek saath do ride nahi", async () => {
   const d = await driver("race@t.com");
@@ -97,7 +100,6 @@ test("13: aage ki scheduled ride abhi ki booking nahi rokti", async () => {
   const { createBooking } = require("../models/Booking");
   const made = await createBooking(uid, { pickupLocation: "a", dropLocation: "b", pickup: { lat: 27, lng: 78 }, drop: { lat: 27.1, lng: 78 }, cabType: "Mini", distanceKm: 5, fare: 100, discount: 0, surge: 1 });
   assert.ok(made);
-  await require("../config/db").end();
 });
 
 test("16,21,28,29,30,32: access aur input checks", async () => {
@@ -133,9 +135,32 @@ test("security: SOS ek hi baar, share token driver ko nahi, bina approval gaadi 
   assert.ok(seen && !("share_token" in seen));
 });
 
+
+test("rejected gaadi dobara bheji ja sakti hai; late scheduled ride release par cancel nahi", async () => {
+  const d = await driver("again@t.com", null), car = { vehicleType: "Mini", vehicleName: "x", vehicleNumber: "UP80ZZ9999" };
+  const made = await api("POST", "/vehicles", d.token, car);
+  await pool.query("UPDATE vehicles SET approved=FALSE, is_active=FALSE WHERE id=$1", [made.vehicle.id]);
+  assert.equal((await api("POST", "/vehicles", d.token, car)).status, 201);
+  const id = await ride(await user("late@t.com", "customer"));
+  await pool.query("UPDATE bookings SET scheduled_at = now() - interval '1 hour' WHERE id=$1", [id]);
+  await require("../services/rides").expirePending();
+  assert.equal(await status(id), "Pending");
+});
+
+test("unpaid completed ride ho to nayi booking nahi", async () => {
+  const uid = await user("due@t.com", "customer"), id = await ride(uid);
+  await pool.query("UPDATE bookings SET booking_status='Completed' WHERE id=$1", [id]);
+  process.env.RAZORPAY_KEY_ID = "rzp_test_x";
+  process.env.RAZORPAY_KEY_SECRET = "x";
+  const { createBooking } = require("../models/Booking");
+  const next = () => createBooking(uid, { pickupLocation: "a", dropLocation: "b", pickup: { lat: 27, lng: 78 }, drop: { lat: 27.1, lng: 78 }, cabType: "Mini", distanceKm: 5, fare: 100, discount: 0, surge: 1 });
+  await assert.rejects(next, /payment karo/);
+  await pool.query("INSERT INTO payments (booking_id,amount,payment_method,payment_status) VALUES ($1,100,'razorpay','Success')", [id]);
+  assert.ok(await next());
+});
+
 test("10: nakli X-Forwarded-For se login limit nahi tootti", async () => {
   let last;
   for (let i = 0; i < 12; i++) last = await api("POST", "/auth/login", null, { email: "no@t.com", password: "bad" }, { "x-forwarded-for": `1.2.3.${i}` });
   assert.equal(last.status, 429);
 });
-

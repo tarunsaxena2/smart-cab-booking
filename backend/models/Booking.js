@@ -35,6 +35,12 @@ const createBooking = async (userId, b) => {
       const used = await client.query("SELECT 1 FROM bookings WHERE user_id=$1 AND promo_code=$2 AND booking_status<>'Cancelled'", [userId, b.promo]);
       if (used.rows.length) throw stop("Promo code use ho chuka hai");
     }
+    // online payment chalu ho to pehle purani completed ride ka payment
+    if (process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_") && process.env.RAZORPAY_KEY_SECRET) {
+      const due = await client.query(`SELECT b.id FROM bookings b WHERE b.user_id=$1 AND b.booking_status='Completed'
+        AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_id=b.id AND p.payment_status::text='Success') ORDER BY b.id LIMIT 1`, [userId]);
+      if (due.rows.length) throw stop(`Pehle ride #${due.rows[0].id} ka payment karo (Dashboard > Payment / Receipt)`);
+    }
     let row = null;
     if (!busy.rows.length) {
       row = (await client.query(
