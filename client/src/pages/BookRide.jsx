@@ -6,11 +6,13 @@ import { api } from "../api/api";
 import { toast } from "../components/Toast";
 
 const CABS = [["Mini", "🚗", "4 seats"], ["Sedan", "🚘", "Comfort"], ["SUV", "🚙", "6 seats"]];
+// home page par bhari hui details
+const trip = () => { try { return JSON.parse(sessionStorage.getItem("trip")) || {}; } catch { return {}; } };
 const geo = async (path) => (await fetch(`https://nominatim.openstreetmap.org/${path}&format=json`)).json();
 
 export default function BookRide() {
   const box = useRef(null), map = useRef(null), layer = useRef(null);
-  const [text, setText] = useState({ pickup: "", drop: "" });
+  const [text, setText] = useState(() => ({ pickup: trip().pickup || "", drop: trip().drop || "" }));
   const [point, setPoint] = useState({});
   const [results, setResults] = useState({});
   const [quote, setQuote] = useState(null);
@@ -20,7 +22,7 @@ export default function BookRide() {
   const navigate = useNavigate();
   const [promo, setPromo] = useState("");
   const [applied, setApplied] = useState("");
-  const [when, setWhen] = useState("");
+  const [when, setWhen] = useState(() => trip().when || "");
   const scheduledAt = when ? new Date(when).toISOString() : undefined;
 
   useEffect(() => {
@@ -73,6 +75,7 @@ export default function BookRide() {
   const book = async () => {
     setBusy(true);
     try {
+      sessionStorage.removeItem("trip");
       const d = await api("/bookings", { method: "POST", body: { pickup: point.pickup, drop: point.drop, pickupLocation: text.pickup, dropLocation: text.drop, cabType: cab, promo: applied, scheduledAt, quotedFare: quote.fares[cab] } });
       toast("Ride book ho gayi");
       navigate(`/customer/pay/${d.booking.id}`);

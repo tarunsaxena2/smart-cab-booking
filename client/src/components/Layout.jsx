@@ -25,6 +25,9 @@ export default function Layout() {
     localStorage.setItem("look", dark ? "dark" : "light");
   }, [dark]);
 
+  // home page ka apna full-screen design hai
+  if (pathname === "/") return <><Outlet /><Toaster /></>;
+
   return (
     <div data-scene={scene} style={{ "--bg": `url(/bg/${scene}.webp)` }} className="app-bg min-h-screen text-slate-900 dark:text-slate-100">
       <header className="topbar flex flex-wrap items-center justify-between gap-3 p-4 text-white">
