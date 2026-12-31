@@ -178,3 +178,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS sos_one_open ON sos_alerts (booking_id, user_i
 -- purani gaadiyan approved, nayi ko admin approval chahiye
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS approved BOOLEAN DEFAULT TRUE;
 ALTER TABLE vehicles ALTER COLUMN approved SET DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS contact_messages (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(150) NOT NULL, phone VARCHAR(15) NOT NULL, kind VARCHAR(10) NOT NULL, comment VARCHAR(1000) NOT NULL, created_at TIMESTAMPTZ DEFAULT now());

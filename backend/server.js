@@ -50,6 +50,7 @@ app.use("/api/vehicles", require("./routes/vehicleRoutes"));
 app.use("/api", require("./routes/featureRoutes"));
 app.use("/api", require("./routes/amcRoutes"));
 app.use("/api", require("./routes/staffRoutes"));
+app.use("/api", require("./routes/contactRoutes"));
 app.use("/api", notFound);
 
 // Root fallback route to verify API status or serve index

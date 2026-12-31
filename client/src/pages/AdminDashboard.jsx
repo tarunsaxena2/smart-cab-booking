@@ -3,6 +3,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recha
 import { api } from "../api/api";
 import { useLive } from "../api/useLive";
 import AdminExtras from "../components/AdminExtras";
+import ContactInbox from "../components/ContactInbox";
 import { toast } from "../components/Toast";
 
 const COLS = {
@@ -48,6 +49,7 @@ export default function AdminDashboard() {
         ))}
       </div>
       <AdminExtras />
+      <ContactInbox />
       <div className="grid gap-3 lg:grid-cols-2">
         {[["rides", "Rides (7 din)", "#0f766e"], ["revenue", "Revenue ₹ (7 din)", "#d99a00"]].map(([key, title, color]) => (
           <div key={key} className="card">

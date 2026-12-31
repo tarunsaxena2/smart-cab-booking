@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import Announcement from "./Announcement";
 import WorkFlow from "./WorkFlow";
+import SiteShell, { Logo } from "./SiteShell";
 import Bell from "./Bell";
 import Toaster from "./Toast";
 import { useAuth } from "../context/AuthContext";
@@ -15,23 +16,24 @@ const links = {
 export default function Layout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
-  // har page ki apni background image aur rang
-  const scene = pathname === "/" ? "home" : ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname) ? "login"
-    : ["/payments", "/complaints", "/profile"].includes(pathname) || !user ? "pages" : user.role;
-  const [dark, setDark] = useState(localStorage.getItem("look") !== "light");
+
+  const [dark, setDark] = useState(localStorage.getItem("look2") === "dark");
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("look", dark ? "dark" : "light");
+    localStorage.setItem("look2", dark ? "dark" : "light");
   }, [dark]);
 
-  // home page ka apna full-screen design hai
-  if (pathname === "/") return <><Outlet /><Toaster /></>;
+  // public aur login pages website wale header/footer me
+  if (["/", "/about", "/safety", "/careers", "/blog", "/press", "/contact", "/privacy"].includes(pathname)) return <SiteShell><Outlet /><Toaster /></SiteShell>;
+  if (["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname)) {
+    return <SiteShell><div className="auth bg-[#f5f6fa] px-4 py-12"><Outlet /></div><Toaster /></SiteShell>;
+  }
 
   return (
-    <div data-scene={scene} style={{ "--bg": `url(/bg/${scene}.webp)` }} className="app-bg min-h-screen text-slate-900 dark:text-slate-100">
-      <header className="topbar flex flex-wrap items-center justify-between gap-3 p-4 text-white">
-        <b className="text-xl text-taxi">🚕 Smart Cab</b>
+    <div style={{ "--bg": `url(/bg/${["/payments", "/complaints", "/profile"].includes(pathname) || !user ? "pages" : user.role}.webp)` }} className="app-bg min-h-screen text-slate-900 dark:text-slate-100">
+      <header className="topbar flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <Logo />
         <div className="flex items-center gap-3">
           <button onClick={() => setDark(!dark)} aria-label="Dark mode">{dark ? "☀️" : "🌙"}</button>
           {user && <><Bell /><span>{user.name}</span><button className="btn" onClick={logout}>Logout</button></>}

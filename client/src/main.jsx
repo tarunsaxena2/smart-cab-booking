@@ -42,7 +42,7 @@ createRoot(document.getElementById("root")).render(
           <Route path="/admin/attendance" element={guard("admin", <Attendance />)} />
           <Route path="/admin/staff" element={guard("admin", <Staff />)} />
           <Route path="/admin/announce" element={guard("admin", <Announce />)} />
-          <Route path="/" element={<Landing />} />
+          {["/", "/about", "/safety", "/careers", "/blog", "/press", "/contact", "/privacy"].map((p) => <Route key={p} path={p} element={<Landing />} />)}
           <Route path="/customer/pay/:id" element={guard("customer", <Pay />)} />
           <Route path="/driver" element={guard("driver", <DriverDashboard />)} />
           <Route path="/admin" element={guard("admin", <AdminDashboard />)} />
