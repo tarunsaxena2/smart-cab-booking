@@ -5,10 +5,12 @@ import { AuthProvider } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminDocuments = lazy(() => import("./pages/AdminDocuments"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const BookRide = lazy(() => import("./pages/BookRide"));
 const CustomerDashboard = lazy(() => import("./pages/CustomerDashboard"));
 const DriverDashboard = lazy(() => import("./pages/DriverDashboard"));
+const DriverDocuments = lazy(() => import("./pages/DriverDocuments"));
 const Landing = lazy(() => import("./pages/Landing"));
 const Pay = lazy(() => import("./pages/Pay"));
 const Track = lazy(() => import("./pages/Track"));
@@ -38,7 +40,9 @@ createRoot(document.getElementById("root")).render(
           <Route path="/reset-password" element={<Password reset />} />
           <Route path="/payments" element={guard(undefined, <Payments />)} />
           <Route path="/complaints" element={guard(undefined, <Complaints />)} />
+          <Route path="/driver/documents" element={guard("driver", <DriverDocuments />)} />
           <Route path="/driver/attendance" element={guard("driver", <Attendance />)} />
+          <Route path="/admin/documents" element={guard("admin", <AdminDocuments />)} />
           <Route path="/admin/attendance" element={guard("admin", <Attendance />)} />
           <Route path="/admin/staff" element={guard("admin", <Staff />)} />
           <Route path="/admin/announce" element={guard("admin", <Announce />)} />

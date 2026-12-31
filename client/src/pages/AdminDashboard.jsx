@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api/api";
 import { useLive } from "../api/useLive";
@@ -65,6 +66,7 @@ export default function AdminDashboard() {
           {Object.keys(COLS).map((t) => (
             <button key={t} onClick={() => { setTab(t); setPage(1); setSearch(""); }} className={`rounded-xl px-3 py-2 capitalize ${tab === t ? "bg-teal text-white" : "border"}`}>{t}</button>
           ))}
+          <Link to="/admin/documents" className="rounded-xl border px-3 py-2">Verify Documents</Link>
         </div>
         <input className="input" placeholder="Search" aria-label="Search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         {data?.tab === tab && (

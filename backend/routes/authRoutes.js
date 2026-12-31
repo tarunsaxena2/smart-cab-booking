@@ -1,4 +1,4 @@
-const validate = require("../middleware/validate");
+﻿const validate = require("../middleware/validate");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { name, phone, email } = require("../middleware/fields");
@@ -67,7 +67,7 @@ router.post("/activate",
   body("password").optional({ values: "falsy" }).isLength({ min: 6 }).withMessage("Password 6+ characters"),
   validate, async (req, res) => {
     const { role, email, assignedPassword, name, phone, password } = req.body;
-    const { rows: [user] } = await db.query("SELECT id, password FROM users WHERE lower(email)=lower($1) AND role=$2 AND is_active IS NOT FALSE", [email, role]);
+    const { rows: [user] } = await db.query("SELECT id, password FROM users WHERE lower(email)=lower($1) AND role=$2", [email, role]);
     if (!user || !(await bcrypt.compare(String(assignedPassword), user.password))) {
       return res.status(400).json({ success: false, message: "Ye email register nahi hai ya diya gaya password galat hai" });
     }

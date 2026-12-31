@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import Announcement from "./Announcement";
 import WorkFlow from "./WorkFlow";
@@ -9,23 +9,27 @@ import { useAuth } from "../context/AuthContext";
 
 const links = {
   customer: [["/customer", "Dashboard"], ["/customer/book", "Book Ride"], ["/payments", "Payments"], ["/complaints", "Complaints"], ["/profile", "Profile"]],
-  driver: [["/driver", "Dashboard"], ["/payments", "Payments"], ["/complaints", "Complaints"], ["/driver/attendance", "Attendance"], ["/profile", "Profile"]],
-  admin: [["/admin", "Dashboard"], ["/payments", "Payments"], ["/complaints", "Complaints"], ["/admin/attendance", "Attendance"], ["/admin/announce", "Announcements"], ["/admin/staff", "Accounts"], ["/profile", "Profile"]],
+  driver: [["/driver", "Dashboard"], ["/driver/documents", "Documents"], ["/payments", "Payments"], ["/complaints", "Complaints"], ["/driver/attendance", "Attendance"], ["/profile", "Profile"]],
+  admin: [["/admin", "Dashboard"], ["/admin/documents", "Documents"], ["/payments", "Payments"], ["/complaints", "Complaints"], ["/admin/attendance", "Attendance"], ["/admin/announce", "Announcements"], ["/admin/staff", "Accounts"], ["/profile", "Profile"]],
 };
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
 
-  const [dark, setDark] = useState(localStorage.getItem("look2") === "dark");
+  const scene = pathname === "/" ? "home" : ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname) ? "login"
+    : ["/payments", "/complaints", "/profile"].includes(pathname) || !user ? "pages" : user.role;
+  const [dark, setDark] = useState(localStorage.getItem("look") !== "light");
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.setItem("look2", dark ? "dark" : "light");
   }, [dark]);
 
-  // public aur login pages website wale header/footer me
-  if (["/", "/about", "/safety", "/careers", "/blog", "/press", "/contact", "/privacy"].includes(pathname)) return <SiteShell><Outlet /><Toaster /></SiteShell>;
+  // Public and auth pages use the website header/footer shell
+  if (["/", "/about", "/safety", "/careers", "/blog", "/press", "/contact", "/privacy"].includes(pathname)) {
+    return <SiteShell><Outlet /><Toaster /></SiteShell>;
+  }
   if (["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname)) {
     return <SiteShell><div className="auth bg-[#f5f6fa] px-4 py-12"><Outlet /></div><Toaster /></SiteShell>;
   }

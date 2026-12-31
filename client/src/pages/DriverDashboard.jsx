@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api/api";
 import { useLive } from "../api/useLive";
 import Stepper from "../components/Stepper";
@@ -20,8 +21,22 @@ export default function DriverDashboard() {
     try {
       const profile = await api("/drivers/profile").catch(() => null);
       if (!profile) return setData({ driver: null });
-      const [req, mine, earn, veh] = await Promise.all(["/bookings/requests", "/bookings/driver/my", "/drivers/earnings", "/vehicles"].map((p) => api(p)));
-      setData({ driver: profile.driver, requests: req.rideRequests, rides: mine.rides, earnings: earn.earnings, vehicles: veh.vehicles, reviews: (await api(`/reviews/driver/${profile.driver.id}`)).reviews });
+      const [req, mine, earn, veh, docs] = await Promise.all([
+        api("/bookings/requests"),
+        api("/bookings/driver/my"),
+        api("/drivers/earnings"),
+        api("/vehicles"),
+        api("/documents/my").catch(() => ({ isVerified: false, missing: ["LICENSE", "RC", "PUC", "INSURANCE"] })),
+      ]);
+      setData({
+        driver: profile.driver,
+        requests: req.rideRequests,
+        rides: mine.rides,
+        earnings: earn.earnings,
+        vehicles: veh.vehicles,
+        docStatus: docs,
+        reviews: (await api(`/reviews/driver/${profile.driver.id}`)).reviews,
+      });
     } catch (e) { toast(e.message, false); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -49,6 +64,7 @@ export default function DriverDashboard() {
 
   if (!data) return <div className="h-40 animate-pulse rounded-2xl bg-slate-300" aria-label="Loading" />;
   const d = data.driver;
+  const docStatus = data.docStatus;
   const profileForm = (
     <form key={d?.id} className="card space-y-3" onSubmit={(e) => { const v = values(e); act(d ? "/drivers/profile" : "/drivers/register", d ? "PUT" : "POST", { ...v, experience: Number(v.experience) }); }}>
       <h2 className="font-bold">License details</h2>
@@ -71,6 +87,14 @@ export default function DriverDashboard() {
         {d.availability ? "Online" : "Offline"}
       </label>
       <Documents refreshKey={d.license_number + d.verified} />
+      {!docStatus?.isVerified && (
+        <div role="alert" className="card flex flex-wrap items-center justify-between gap-2 border-2 border-taxi">
+          <span>
+            Documents pending admin verification ({docStatus?.missing?.join(", ") || "Upload required"}). Ride acceptance is locked.
+          </span>
+          <Link to="/driver/documents" className="btn">Upload Documents</Link>
+        </div>
+      )}
       {popup && d.availability && !active && data.requests.length > 0 && (
         <div role="alert" className="card border-2 border-taxi">Nayi ride request aayi hai! <button className="btn ml-3" onClick={() => setPopup(false)}>OK</button></div>
       )}
@@ -101,7 +125,14 @@ export default function DriverDashboard() {
             <div key={r.id} className="card">
               <b>{r.cab_type} • ₹{r.estimated_fare} • {r.distance_km} km</b>
               <p className="my-2 text-sm">{r.pickup_location} → {r.drop_location}</p>
-              <button className="btn" onClick={() => act(`/bookings/${r.id}/accept`, "PUT")}>Accept</button>
+              <button
+                className="btn disabled:opacity-50"
+                disabled={!docStatus?.isVerified}
+                title={!docStatus?.isVerified ? "Complete admin document verification first" : undefined}
+                onClick={() => act(`/bookings/${r.id}/accept`, "PUT")}
+              >
+                Accept
+              </button>
             </div>
           ))}
         </div>

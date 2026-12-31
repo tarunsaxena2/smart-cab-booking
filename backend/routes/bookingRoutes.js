@@ -2,6 +2,7 @@ const express = require("express");
 const { body, param, query } = require("express-validator");
 const auth = require("../middleware/authMiddleware");
 const role = require("../middleware/roleMiddleware");
+const requireVerifiedDriver = require("../middleware/requireVerifiedDriver");
 const validate = require("../middleware/validate");
 const c = require("../controllers/bookingController");
 
@@ -26,7 +27,7 @@ router.get("/requests", driver, c.getRideRequests);
 router.get("/driver/my", driver, c.getMyRides);
 router.get("/:bookingId", auth, id, c.getRide);
 router.put("/:bookingId/cancel", customer, id, body("reason").trim().isLength({ min: 3, max: 200 }).withMessage("Cancel ka reason likho"), validate, c.cancelRide);
-router.put("/:bookingId/accept", driver, id, c.acceptRide);
+router.put("/:bookingId/accept", driver, requireVerifiedDriver, id, c.acceptRide);
 router.put("/:bookingId/release", driver, id, body("reason").trim().isLength({ min: 3, max: 200 }).withMessage("Reason likho"), validate, c.releaseRide);
 router.put("/:bookingId/start", driver, id, c.startRide);
 router.put("/:bookingId/complete", driver, id, c.finishRide);

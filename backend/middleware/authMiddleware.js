@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+﻿const jwt = require("jsonwebtoken");
 
 const db = require("../config/db");
 
@@ -17,19 +17,19 @@ const authMiddleware = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const { rows } = await db.query("SELECT role, is_active, token_version FROM users WHERE id=$1", [decoded.id]);
-    if (!rows[0] || rows[0].is_active === false) {
-      return res.status(401).json({ success: false, message: "Account blocked ya maujood nahi" });
-    }
-
-    if (rows[0].token_version !== (decoded.tv || 0)) {
-      return res.status(401).json({ success: false, message: "Password badla hai, dobara login karo" });
+    const { rows } = await db.query("SELECT role FROM users WHERE id=$1", [
+      decoded.id,
+    ]);
+    if (!rows[0]) {
+      return res.status(401).json({
+        success: false,
+        message: "Account blocked ya maujood nahi",
+      });
     }
 
     req.user = { ...decoded, role: rows[0].role };
 
     next();
-
   } catch (error) {
     return res.status(401).json({
       success: false,
