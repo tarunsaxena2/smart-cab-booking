@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from "react";
-import api from "../api";
+import { api } from "../api/api";
 
 const DOC_TYPES = [
   { value: "LICENSE", label: "Driving License" },
@@ -16,6 +16,7 @@ export default function DriverDocuments() {
   const [docNumber, setDocNumber] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [file, setFile] = useState(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -23,13 +24,12 @@ export default function DriverDocuments() {
   const loadDocs = async () => {
     try {
       setErrorMsg("");
-      const res = await api.get("/documents/my");
-      const payload = res.data || res;
+      const payload = await api("/documents/my");
       setDocs(payload.documents || []);
       setMissing(payload.missing || []);
       setIsVerified(Boolean(payload.isVerified));
     } catch (err) {
-      setErrorMsg(err?.response?.data?.message || err.message || "Failed to load documents");
+      setErrorMsg(err?.message || "Failed to load documents");
     }
   };
 
@@ -53,16 +53,18 @@ export default function DriverDocuments() {
       if (expiryDate) formData.append("expiry_date", expiryDate);
       formData.append("document", file);
 
-      const res = await api.post("/documents/upload", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
+      const payload = await api("/documents/upload", {
+        method: "POST",
+        body: formData,
       });
-      setStatusMsg(res.data?.message || "Document uploaded for verification.");
+      setStatusMsg(payload?.message || "Document uploaded for verification.");
       setDocNumber("");
       setExpiryDate("");
       setFile(null);
+      setFileInputKey((k) => k + 1);
       await loadDocs();
     } catch (err) {
-      setErrorMsg(err?.response?.data?.message || err.message || "Upload failed");
+      setErrorMsg(err?.message || "Upload failed");
     } finally {
       setSubmitting(false);
     }
@@ -105,7 +107,10 @@ export default function DriverDocuments() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="rounded-xl border bg-white p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-xl border bg-white p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4"
+      >
         <div>
           <label className="block text-sm font-medium mb-1">Document Type</label>
           <select
@@ -145,6 +150,7 @@ export default function DriverDocuments() {
         <div>
           <label className="block text-sm font-medium mb-1">File (JPG, PNG, PDF — max 5 MB)</label>
           <input
+            key={fileInputKey}
             type="file"
             accept=".jpg,.jpeg,.png,.pdf"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
@@ -194,8 +200,8 @@ export default function DriverDocuments() {
                         doc.status === "APPROVED"
                           ? "bg-green-100 text-green-800"
                           : doc.status === "REJECTED"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-amber-100 text-amber-800"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-amber-100 text-amber-800"
                       }`}
                     >
                       {doc.status}

@@ -2,12 +2,18 @@ const BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 export async function api(path, { method = "GET", body } = {}) {
   const token = localStorage.getItem("token");
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const headers = {
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+
   let res;
   try {
     res = await fetch(BASE + path, {
       method,
-      headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
-      body: body && JSON.stringify(body),
+      headers,
+      body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
     });
   } catch {
     throw new Error("Server se connect nahi ho paya");
@@ -20,16 +26,4 @@ export async function api(path, { method = "GET", body } = {}) {
     throw error;
   }
   return data;
-}
-
-// login ke saath file (PDF / document) lana
-export async function download(path, name) {
-  const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
-  if (!res.ok) throw new Error("File nahi mil payi");
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
