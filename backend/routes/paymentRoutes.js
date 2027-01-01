@@ -63,10 +63,10 @@ router.post("/verify", customer, body(["orderId", "paymentId", "signature"]).isS
 
 // har role ko sirf apne hisse ke payments
 router.get("/", auth, async (req, res) => {
-  const where = { admin: "$1::int IS NOT NULL", customer: "b.customer_id=$1", driver: "d.customer_id=$1" }[req.user.role];
+  const where = { admin: "$1::int IS NOT NULL", customer: "b.customer_id=$1", driver: "d.user_id=$1" }[req.user.role];
   if (!where) return fail(res, 403, "Allowed nahi");
   const from = `FROM payments p JOIN bookings b ON b.id=p.booking_id LEFT JOIN users u ON u.id=b.customer_id
-    LEFT JOIN drivers d ON d.id=b.driver_id LEFT JOIN users du ON du.id=d.customer_id WHERE ${where}`;
+    LEFT JOIN drivers d ON d.id=b.driver_id LEFT JOIN users du ON du.id=d.user_id WHERE ${where}`;
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const status = String(req.query.status || "");
   const filter = `${from} AND ($2='' OR p.status::text=$2)`;

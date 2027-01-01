@@ -7,6 +7,7 @@ import AdminExtras from "../components/AdminExtras";
 import ContactInbox from "../components/ContactInbox";
 import { toast } from "../components/Toast";
 
+
 const COLS = {
   users: ["id", "name", "email", "role"],
   drivers: ["id", "name", "license_number", "availability"],
@@ -14,6 +15,8 @@ const COLS = {
   payments: ["id", "customer_name", "amount", "payment_method", "payment_status"],
   reviews: ["id", "customer_name", "driver_name", "rating", "comment"],
 };
+
+
 
 export default function AdminDashboard() {
   const [top, setTop] = useState(null);

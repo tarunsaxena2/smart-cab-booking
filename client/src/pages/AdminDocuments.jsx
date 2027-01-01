@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from "react";
-import api from "../api/api";
+import { api } from "../api/api";
 
 export default function AdminDocuments() {
   const [docs, setDocs] = useState([]);
@@ -14,11 +14,11 @@ export default function AdminDocuments() {
       setLoading(true);
       setErrorMsg("");
       const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
-      const res = await api.get(`/documents/admin${query}`);
-      const payload = res.data || res;
-      setDocs(payload.documents || []);
+      const payload = await api(`/documents/admin${query}`);
+      setDocs(Array.isArray(payload?.documents) ? payload.documents : []);
     } catch (err) {
-      setErrorMsg(err?.response?.data?.message || err.message || "Failed to load documents");
+      setErrorMsg(err?.message || "Failed to load documents");
+      setDocs([]);
     } finally {
       setLoading(false);
     }
@@ -36,11 +36,14 @@ export default function AdminDocuments() {
       if (status === "REJECTED") {
         body.rejection_reason = reasons[id] || "Document unclear or expired";
       }
-      const res = await api.patch(`/documents/admin/${id}/verify`, body);
-      setStatusMsg(res.data?.message || `Document ${status.toLowerCase()}`);
+      const payload = await api(`/documents/admin/${id}/verify`, {
+        method: "PATCH",
+        body,
+      });
+      setStatusMsg(payload?.message || `Document ${status.toLowerCase()}`);
       await loadDocs(filter);
     } catch (err) {
-      setErrorMsg(err?.response?.data?.message || err.message || "Verification failed");
+      setErrorMsg(err?.message || "Verification failed");
     }
   };
 
